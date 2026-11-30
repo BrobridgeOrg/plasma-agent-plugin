@@ -333,6 +333,19 @@ class AdvancedSkillsTest(unittest.TestCase):
         self.assertIn('`compile_asks`', self.compiled())
         self.assertIn('`below`', self.compiled())
 
+    def test_a_fill_reads_its_rows_and_a_recompile_keeps_the_fills(self):
+        """A condition that reads no row is constant only by the person's
+        answer, a fill that does not parse is refused, aliases say what they
+        read, a recompile keeps the accepted fills and says what it dropped,
+        a recursion is a filter's ask, and a filter keeps the members with no
+        value (Ophion fix/compile-fills-and-replies 2026-11-30)."""
+        text = self.compiled()
+        for word in ('`TRUE`、`1 = 1`', '每一列都算', '剖析不過', '`computed`', '`table`、`columns`',
+                     '`kept`', '`dropped_fills`', '`is_null`', '`is_not_null`', 'WITH RECURSIVE', '送成 JSON 字串'):
+            self.assertIn(word, text, word)
+        recursion = text[text.index('遞迴（'):]
+        self.assertIn('`ask`', recursion[:80])
+
     def test_report_skill_reads_a_metric_whole_with_trace(self):
         """A search lists concepts and, finding none, the nearest names; a
         metric's knowledge is read whole by trace before the request is

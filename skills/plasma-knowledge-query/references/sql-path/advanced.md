@@ -24,7 +24,7 @@
      分組與篩選的屬性用已發布的概念名稱。題目寫的是欄名（例如 `branch_id`）時，選指標所計那個實體的屬性：每個實體各有自己的「分館」等屬性；沒有任何概念對到的欄位，`read_schema` 會列出它在 `compile_query` 用的名稱（標示 `stored`）；
      要知道一個指標能依什麼分組時，用 `read_knowledge`（`mode` 為 `dimensions`，`predicate_names` 為那個指標、彙總或實體）：它列出計數的實體到得了的實體、路徑與各自的屬性與分類；`blocked` 是分組時會開洞問的。只分組題目問的；
      用值識別的實體（各資料庫各自編碼、沒有一張表列出全部成員）與它的分類（`exp.class.<名>`）也像實體與屬性一樣分組、篩選：`read_knowledge` 的 `search` 在 `values.matches` 標出使用者的詞對到全部成員、某個成員、某個分類或某個分類值；一個詞對到好幾個時問使用者是哪一個。對照不到的值歸入「其他」，`reading` 會寫明用了哪些對照；
-   - 篩選（`filters`）：只計某分類，或某屬性比較某值。題目隱含的母體條件（例如只計已歸還、排除遺失）也是篩選：先找表達它的已發布分類；
+   - 篩選（`filters`）：只計某分類，或某屬性比較某值；`op` 為 `is_null`／`is_not_null`（不帶 `value`）時留下某屬性沒有值／有值的成員，例如還沒歸還日的借閱。題目隱含的母體條件（例如只計已歸還、排除遺失）也是篩選：先找表達它的已發布分類；
    - 截點（`as_of`）與期間（`window`）；使用者說民國年時換成西元（民國年＋1911，月日相同），例如民國 113 年是 2024-01-01 起到 2025-01-01 前，並在回報中說明換算。
      要建成 view 時另依第 4 節；
    - 輸出欄名（`columns`：概念 → 欄名），使用者指定欄名時照用。`select` 的 `columns` 也列出要輸出的屬性；題目要成員的鍵（編號）時，用鍵欄的名稱列進去，每一列仍是一個成員。題目也要比率指標的分子、分母時，把它們計的分類或加總的值也寫進 `columns`，同一份 SQL 會一起輸出，不分開查詢。
@@ -61,6 +61,7 @@
 回覆是請求錯誤時，改正請求再送，直到編譯出結果：
 
 - 概念不存在：回覆的 `suggestions` 列出每個名稱的相近概念（欄名先列出對應到那個欄位的概念）；用 `read_knowledge` 讀它們的定義，選對的一個，回到第 1 節組好請求。
+- 參數的形狀不對（例如 `fills` 送成 JSON 字串）：回覆寫出該參數的形狀與例子，照它改；`fills`、`answers`、`constant` 都直接送物件。
 - 回覆說某概念 `is not a measure`：它是每一列的值，沒有發布的指標。題目要加總或計數它時改用 `aggregate`（同樣的分組與篩選）；要逐列列出時改用 `select`（`of` 為它的實體、`attributes` 含它與要分組的屬性）。
 
 ## 3. 補洞：先依事實推測，再請使用者核對
@@ -76,13 +77,14 @@
    - 只有 `bind` 與 `define` 都表達不了時，才為洞寫**一個運算式**，寫法照 [Plasma SQL 寫法](plasma-sql.md)。`expects.write` 說要寫什麼：
      - `value`：`expects.t` 那張表的一列 t 的值，用 t 的欄位寫（欄位在 `t_columns`，種類在 `kind`），例如 `date_trunc('month', t."returned_at")`；
      - `condition`：哪些列 t 算在內，例如 `t."returned_at" IS NOT NULL`；有 `expects.u` 時，寫 t 與 `u` 那張表的一列怎麼對上，例如 `t."branch_id" = u."branch_id"`；
-     - 沒有 t、只有 `aliases` 的值或條件，用那些別名寫；`rows` 只出現在整份報表都是洞的時候：寫一個用括號包起來的查詢，輸出 `expects.columns` 那幾欄。
+     - 沒有 t、只有 `aliases` 的值或條件，用那些別名寫：讀表的別名寫明表與欄位（`table`、`columns`），像 t 一樣讀它的欄位；標 `computed`（附概念名稱）的是編譯器為那個概念寫的中間結果，運算式讀它以外的別名。`rows` 只出現在整份報表都是洞的時候：寫一個用括號包起來的查詢，輸出 `expects.columns` 那幾欄。
    - 要用到其他列時（彙總明細、取最新一筆、比對區間），在運算式裡放一個只回一欄、以 t 對應的子查詢，條件則用 `EXISTS`，例如 `(SELECT sum(f."fine_cents") FROM "lib"."fines" f WHERE f."loan_id" = t."loan_id")`。表名照 `read_schema` 查到的寫，程式會照這份查詢的截點與版本讀它；不要在子查詢裡再包一層讀 t 的子查詢；取某時點以前最新的一筆用 `max_by(值, 時間)`，不用 `ORDER BY … LIMIT 1`（這兩種 Plasma SQL 都不支援，會回「correlated subquery is not supported」）。
    - 列的身分、`c1` 與 t 的資料列都由程式寫，運算式裡不寫；單位的洞填一個正數，存放值乘上它就是宣告的單位；
-   - 每一列的值（`value`，有 t）隨那一列而定：不讀 t 的任何東西的運算式會被拒。只有使用者的回答說每一列都是同一個值時，才填那個值，並在請求帶 `constant`（洞的 id → true）；
+   - 每一列的值（`value`，有 t）隨那一列而定，條件（`condition`）決定哪些列算：不讀任何列的運算式（例如 `TRUE`、`1 = 1`）會被拒。只有使用者的回答說每一列都是同一個值時（條件是每一列都算或都不算），才填那個值（條件填 `TRUE` 或 `FALSE`），並在請求帶 `constant`（洞的 id → true）；
+   - 運算式要是完整可剖析的 SQL：剖析不過的（例如留著佔位字）會被拒，回覆附剖析停在哪裡與 Plasma 的訊息，照它改；
    - 補洞讀到來源禁止某種用途的欄位（例如計算罰款時讀舊費率表的費率）會被拒，回覆指出改讀哪張標準表，照它改；
    - `expects.write` 為 `choice` 的洞用選擇回答，不寫運算式：請求帶 `choose`（洞的 `where` → `expects.choices` 之一）重新編譯，不帶 `fills`；之後還缺的會成為新的洞，依新的 `compile_id` 補。選哪一個同樣先看事實，事實分不出來時問使用者；
-   - 以 `compile_query` 帶 `fills`（洞的 id → 運算式）、`answers`（洞的 id → 這一筆的依據）與 `compile_id`（給出這些洞的那次編譯回覆的值）再送；`compile_id` 指名那次的請求，不用把請求重送一次。同一個 `compile_id` 已接受的補洞會保留：再送時只帶新的或改正的，沒送的洞沿用原本的補法；要清掉某個洞的補法，送空字串 `""`。回覆的 `filled_from` 標出每個已補的洞來自這次或沿用。`answers` 與 `bind` 的 `answer` 寫這一筆補的依據：使用者說的照錄原話；推測的以「代理推測：」開頭，寫補成什麼與依據。`reading` 會列出每一筆，所以看得出哪些是推測。其餘部分由程式產生；補齊後回傳的 `sql` 是實際要執行的那份，別名與結構可能和寫運算式時不同：通常是最佳化過的版本（`optimized` 為 true），Plasma 驗證不過時退回照規則逐段寫的版本（`optimized` 為 false）。
+   - 以 `compile_query` 帶 `fills`（洞的 id → 運算式）、`answers`（洞的 id → 這一筆的依據）與 `compile_id`（給出這些洞的那次編譯回覆的值）再送；`compile_id` 指名那次的請求，不用把請求重送一次。同一個 `compile_id` 已接受的補洞會保留：再送時只帶新的或改正的，沒送的洞沿用原本的補法；要清掉某個洞的補法，送空字串 `""`。回覆的 `filled_from` 標出每個已補的洞來自這次（`this_call`）或沿用（`kept`）。同一個請求不帶 `fills` 重新編譯時（例如為了重看洞），已接受的補洞照樣沿用；不再適用的列在 `dropped_fills`（洞與原因），依它重補。`answers` 與 `bind` 的 `answer` 寫這一筆補的依據：使用者說的照錄原話；推測的以「代理推測：」開頭，寫補成什麼與依據。`reading` 會列出每一筆，所以看得出哪些是推測。其餘部分由程式產生；補齊後回傳的 `sql` 是實際要執行的那份，別名與結構可能和寫運算式時不同：通常是最佳化過的版本（`optimized` 為 true），Plasma 驗證不過時退回照規則逐段寫的版本（`optimized` 為 false）。
 4. **關聯洞**（`reason` 為 `relation_unverified` 或 `relation_refuted`）是知識庫有這條關聯、但程式這次不讀它。洞的 `relation` 帶著這條關聯的完整內容：兩端的表（`from`、`to`）、連接欄位（`on`）、經過的表（`through`）與條件（`condition`）、基數與文件寫的原文（`stated`、`qualifier`）、出處（`doc`、`line`），以及狀態與原因（`status`、`use`、`reason`、`detail`；推翻時有抽樣筆數 `checked_rows` 與違反筆數 `violations`）。
    - `relation_unverified`：文件寫了兩張表怎麼連接，Plasma 還沒驗證或無法驗證。依 `relation` 自己寫出那一段，記成一筆推測，依據是文件的原文與出處。
    - `relation_refuted`：Plasma 抽樣驗證時推翻了這條關聯。把洞的 `question` 原樣問使用者（問句已說明是哪條關聯、為什麼沒讀與違反筆數），使用者確認依它讀取後才補；每份 SQL 都會再出現這個洞，每次都問，不沿用上次的回答。
@@ -121,6 +123,7 @@
 題目對編譯結果還有要求、請求本身表達不了時（指定的欄名、兩欄相除的比率、只要部分欄位、只留算出的差額不為零的列、民國年與日期格式、排序），把它寫成 `compile_query` 的 `outer`：
 一段只讀 `report`（編譯出的結果）的 `SELECT`，例如 `SELECT branch_id AS 分館, loans AS 借閱數 FROM report WHERE loans > 0`。跟 `fills` 一起送，或已完成的編譯帶 `compile_id` 與 `outer` 再送一次；回覆的 `sql` 就是包好、經 Plasma 驗證的那份，照它執行與交出。
 `outer` 只能讀 `report`，不連接其他表；結果缺的欄位改在請求裡要（分組、`measures`、`derived`、`select` 的屬性）。編譯出的內層原封不動：它的條件、連接、分組與計算都是知識庫的定義。`outer` 做了什麼列在「我自己決定的」。
+遞迴（例如一位讀者往下推薦到的所有讀者）寫在篩選的 `ask`：它的洞以 `EXISTS` 包住附欄名清單的遞迴 CTE 補，例如 `EXISTS (WITH RECURSIVE down(member_id) AS (…) SELECT 1 FROM down d WHERE d.member_id = t."member_id")`。
 使用者核准的代碼名稱補充也放在 `outer`，以 `CASE` 轉換（[代碼名稱的候選補充](../code-names.md)）。
 
 ## 4. 要建成 mview 時
