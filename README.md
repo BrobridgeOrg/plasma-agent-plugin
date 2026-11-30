@@ -13,8 +13,8 @@ Power BI 流程使用宿主提供的 MCP 建模、查核及可執行的資料刷
 離線專案或刷新環境未就緒時，交付後請使用者自行重新整理資料。
 
 **Plugin 是工作流程；遠端 MCP gateway 是工具服務；MCP client 由宿主提供。**
-Codex 與 Claude plugin 直接內含 `.mcp.json`，安裝後由宿主載入連線，再完成 OAuth。
-公開 MCP endpoint 為 `https://plasma-mcp.bbg-x.top/mcp`，不需另外填 URL 或安裝 client。
+plugin 不內建 MCP endpoint，Plasma gateway 位址由使用者在安裝時提供：
+Claude Code 安裝時跳出視窗填寫；Codex 以 `codex mcp add` 新增；opencode 在設定檔填寫。
 
 ```text
 opencode / Claude Code / Codex
@@ -31,11 +31,11 @@ opencode / Claude Code / Codex
 
 | 宿主 | 設定 | 授權 |
 |---|---|---|
-| **opencode** | `opencode.json` 的 `mcp` 區塊 | `opencode mcp auth plasma` |
-| **Claude Code** | plugin 內含 `.mcp.json` | 對話中 `/mcp` → plugin 的 plasma 連線 → Authenticate |
-| **Codex** | plugin 內含 `.mcp.json` | 「幫我登入 Plasma」，或在 plugin 的 MCP 連線選 Authenticate |
+| **opencode** | `opencode.json` 的 `mcp` 區塊，自行填 URL | `opencode mcp auth plasma` |
+| **Claude Code** | plugin 內含 `.mcp.json`，安裝時填 URL（`userConfig`） | 對話中 `/mcp` → plugin 的 plasma 連線 → Authenticate |
+| **Codex** | `codex mcp add plasma --url <URL>` | 「幫我登入 Plasma」，或在 MCP 連線選 Authenticate |
 
-Endpoint 已公開，不再有僅內網可達的限制。ChatGPT 網頁版是否接受此 plugin 的 MCP
+ChatGPT 網頁版是否接受此 plugin 的 MCP
 宣告、OAuth 及匯入方式，仍依宿主支援與 workspace 政策而定，需另行驗收。
 
 ### 部署前提
@@ -105,14 +105,14 @@ mkdir -p ~/.config/opencode/skills
 cp -R skills/* ~/.config/opencode/skills/
 ```
 
-`~/.config/opencode/opencode.json` 合併套件內的連線設定（URL 已預設）：
+`~/.config/opencode/opencode.json` 合併套件內的連線設定，把 `<your-plasma-host>` 換成實際位址：
 
 ```json
 {
   "mcp": {
     "plasma": {
       "type": "remote",
-      "url": "https://plasma-mcp.bbg-x.top/mcp",
+      "url": "https://<your-plasma-host>/mcp",
       "enabled": true
     }
   }
@@ -136,7 +136,10 @@ token 由 opencode 保管在 `~/.local/share/opencode/mcp-auth.json` 並自動�
 /plugin install plasma-plugin@plasma-plugin-local
 ```
 
-安裝後宿主載入 `.mcp.json`，不需另行 `claude mcp add`。
+安裝時會跳出視窗要求填入 Plasma MCP URL（`userConfig.plasma_mcp_url`），
+`.mcp.json` 以 `${user_config.plasma_mcp_url}` 引用，不需另行 `claude mcp add`。
+之後要改位址：`/plugin configure plasma-plugin@plasma-plugin-local`。
+以 shell 的 `claude plugin install` 安裝不會跳出視窗，請用同一個指令補填。
 在對話中輸入 `/mcp`，選 plugin 的 plasma 連線 → Authenticate，瀏覽器完成授權。
 token 存進系統憑證庫並自動更新。
 
@@ -146,7 +149,9 @@ Claude 安裝包為 `plasma-plugin_0.8.3_claude.zip`；三個版本的 skills �
 ## Codex
 
 使用 `plasma-plugin_0.8.3_chatgpt.zip`，依宿主的原生 plugin 流程安裝。
-Manifest 已宣告 `mcpServers: "./.mcp.json"`；無額外安裝工具，不需 Python。
+Codex 沒有安裝時的輸入視窗，plugin 也無法帶入使用者自己的 URL，所以 manifest
+不宣告 MCP server。安裝後新增一次連線：`codex mcp add plasma --url <URL>`。
+無額外安裝工具，不需 Python。
 安裝後開新對話說「幫我登入 Plasma」，skill 會使用宿主可呼叫的授權入口。
 若宿主未提供可呼叫入口，請在 MCP server 清單選該 plugin 的連線並按 Authenticate。
 CLI 先確認 `codex mcp list --json` 列出 plugin 連線，再以其實際名稱登入，不猜命名空間。
@@ -173,7 +178,7 @@ workspace 綁在授權上；換 workspace 要重新授權一次，plugin 不保�
 `tag` 留空即可。完成後在該次執行頁面的 **Artifacts** 下載
 `plasma-plugin-<版本>`，解壓縮後可取得 Claude ZIP、Codex ZIP、opencode ZIP 與
 SHA-256 `checksums.txt`。Codex 包的檔名沿用 `_chatgpt.zip`，內容是
-`.codex-plugin/plugin.json`、`.mcp.json` 與同一份 skills。Artifact 保留 30 天。
+`.codex-plugin/plugin.json` 與同一份 skills（不含 `.mcp.json`）。Artifact 保留 30 天。
 
 手動執行且 tag 留空只產生安裝包，不建立 GitHub Release。
 推送 `v*` tag，或手動指定既有 tag，會封裝該 tag 的程式，並同時將安裝包附加到
@@ -194,7 +199,7 @@ python3 scripts/package_plugin.py --output dist/v0.8.3-test
 ```
 
 僅需 Python 3.10+；封裝使用標準函式庫。產物在 `dist/v0.8.3/`，包括三個 ZIP
-與 SHA-256 `checksums.txt`。Codex／Claude 安裝包收錄對應 manifest、`.mcp.json` 與共用 Markdown skills，
+與 SHA-256 `checksums.txt`。Codex／Claude 安裝包收錄對應 manifest 與共用 Markdown skills（Claude 另含 `.mcp.json`），
 避免將開發工具、本機功能或後端修改清單帶入執行環境。
 
 更新 `VERSION`、兩份 manifest 與對應的 `releases/vX.Y.Z.md`，再依團隊流程提交

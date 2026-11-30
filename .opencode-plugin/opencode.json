@@ -3,7 +3,7 @@
   "mcp": {
     "plasma": {
       "type": "remote",
-      "url": "https://plasma-mcp.bbg-x.top/mcp",
+      "url": "https://<your-plasma-host>/mcp",
       "enabled": true
     }
   }

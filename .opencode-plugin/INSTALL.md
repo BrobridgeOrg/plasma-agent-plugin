@@ -25,7 +25,7 @@ opencode 也會讀 `~/.claude/skills/`，已經在 Claude Code 裝過的話那�
 ## 2. 設定連線
 
 把 `opencode.json` 的 `mcp` 區塊合併進 `~/.config/opencode/opencode.json`，
-URL 已預設為公開 Plasma gateway，不需另外填寫：
+並把 `<your-plasma-host>` 換成你的 Plasma gateway 位址（向 Plasma 管理員索取）：
 
 ```json
 {
@@ -33,7 +33,7 @@ URL 已預設為公開 Plasma gateway，不需另外填寫：
   "mcp": {
     "plasma": {
       "type": "remote",
-      "url": "https://plasma-mcp.bbg-x.top/mcp",
+      "url": "https://<your-plasma-host>/mcp",
       "enabled": true
     }
   }

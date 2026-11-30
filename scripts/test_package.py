@@ -35,11 +35,22 @@ class PackageTest(unittest.TestCase):
                     skills = {n: zf.read(n) for n in names if '/skills/' in n}
                     self.assertEqual({Path(n).parent.name for n in skills if n.endswith('/SKILL.md')},
                                      SKILL_NAMES)
-                    self.assertEqual(set(names), {manifest, 'plasma-plugin/.mcp.json', *skills})
-                    self.assertEqual(json.loads(zf.read(manifest))['mcpServers'], './.mcp.json')
-                    self.assertEqual(json.loads(zf.read('plasma-plugin/.mcp.json')), {
-                        'mcpServers': {'plasma': {'type': 'http',
-                            'url': 'https://plasma-mcp.bbg-x.top/mcp'}}})
+                    if folder == '.claude-plugin':
+                        # The endpoint is asked for at install, never shipped.
+                        self.assertEqual(set(names), {manifest, 'plasma-plugin/.mcp.json', *skills})
+                        parsed = json.loads(zf.read(manifest))
+                        self.assertEqual(parsed['mcpServers'], './.mcp.json')
+                        option = parsed['userConfig']['plasma_mcp_url']
+                        self.assertTrue(option['required'])
+                        self.assertNotIn('default', option)
+                        self.assertEqual(json.loads(zf.read('plasma-plugin/.mcp.json')), {
+                            'mcpServers': {'plasma': {'type': 'http',
+                                'url': '${user_config.plasma_mcp_url}'}}})
+                    else:
+                        # Codex cannot ask for the endpoint or expand a variable
+                        # in it, so the user adds the server themselves.
+                        self.assertEqual(set(names), {manifest, *skills})
+                        self.assertNotIn('mcpServers', json.loads(zf.read(manifest)))
                     # Links between skills must resolve within the actual archive.
                     for name, content in skills.items():
                         for target in re.findall(r'\]\(([^)]+\.md)\)', content.decode()):
@@ -76,7 +87,8 @@ class PackageTest(unittest.TestCase):
                 # client asks for, ahead of anything configured locally, so a
                 # scope here would only look like a knob that works.
                 self.assertNotIn('oauth', server)
-                self.assertEqual(server['url'], 'https://plasma-mcp.bbg-x.top/mcp')
+                # A placeholder the user replaces; no deployment is assumed.
+                self.assertEqual(server['url'], 'https://<your-plasma-host>/mcp')
 
             # Same skills in every archive, whatever shape the archive is.
             with zipfile.ZipFile(indexed['claude']) as claude_zf:
@@ -92,7 +104,7 @@ class PackageTest(unittest.TestCase):
                 self.assertEqual(app['apps']['plasma'], {'id': 'asdk_app_testfixture', 'required': True})
                 manifest = json.loads(zf.read('plasma-plugin/.codex-plugin/plugin.json'))
                 self.assertEqual(manifest['apps'], './.app.json')
-                self.assertEqual(manifest['mcpServers'], './.mcp.json')
+                self.assertNotIn('mcpServers', manifest)
             with zipfile.ZipFile(claude) as zf:
                 self.assertNotIn('plasma-plugin/.app.json', zf.namelist())
             self.assertFalse((ROOT / '.app.json').exists())

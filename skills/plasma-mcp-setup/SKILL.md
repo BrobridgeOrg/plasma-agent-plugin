@@ -30,9 +30,14 @@ description: >-
 ## 連線方式
 
 本流程使用的 Plasma view 工具與 Plasma 知識庫工具，都由同一台遠端 MCP gateway 提供。
-Codex 與 Claude plugin 已內含遠端 MCP 宣告，endpoint 為
-`https://plasma-mcp.bbg-x.top/mcp`。安裝後只需完成 OAuth，不再要求填 URL、
-手動新增相同 MCP server 或安裝其他 client。安裝 plugin 不等於已完成授權。
+plugin 不內建 endpoint：每個部署的 gateway 位址不同，由使用者提供，格式如
+`https://<plasma-host>/mcp`。不知道位址時請使用者向 Plasma 管理員索取，不自行猜測。
+
+- Claude Code：安裝 plugin 時會跳出視窗要求填入 Plasma MCP URL。
+- Codex：沒有安裝時的輸入視窗，由使用者以 `codex mcp add` 新增連線。
+- opencode：在設定檔填入 URL。
+
+安裝 plugin 或設定 URL 都不等於已完成授權。
 
 連線一律走 **OAuth**：使用 plugin 提供的連線，由宿主開啟瀏覽器完成授權。
 使用者以自己的 Plasma 帳號登入、選 workspace，**選定即完成授權**，沒有額外的權限確認頁。
@@ -57,12 +62,14 @@ CLI 登入命令或其他宿主入口。重新啟動授權前先結束原流程�
   "mcp": {
     "plasma": {
       "type": "remote",
-      "url": "https://plasma-mcp.bbg-x.top/mcp",
+      "url": "https://<your-plasma-host>/mcp",
       "enabled": true
     }
   }
 }
 ```
+
+把 `<your-plasma-host>` 換成使用者提供的實際位址，然後：
 
 ```bash
 opencode mcp auth plasma
@@ -81,13 +88,24 @@ opencode mcp auth plasma
 ## Claude Code
 
 宿主會載入 plugin 根目錄的 `.mcp.json`，不需執行 `claude mcp add`。
+URL 在安裝時填入，`.mcp.json` 以 `${user_config.plasma_mcp_url}` 引用。
+連線失敗或位址填錯時，請使用者執行 `/plugin configure plasma-plugin@<marketplace>`
+（或在 `/plugin` 的 Installed 分頁選 Configure）修改 URL，再重新載入。
+以 shell 的 `claude plugin install` 安裝不會跳出視窗，同樣用 `/plugin configure` 補填。
 在對話中輸入 `/mcp`，選該 plugin 的 plasma 連線 → Authenticate；瀏覽器開啟時立即結束本回合。
 使用者登入並選完 workspace 後，再開新 session 呼叫 `whoami`。
 
 ## Codex
 
-宿主依 plugin manifest 的 `mcpServers` 載入 `.mcp.json`，不再修改 `config.toml`
-新增重複連線。使用者說「幫我登入 Plasma／連結 Plasma」時：
+Codex plugin 不宣告 MCP server：Codex 沒有安裝時的輸入視窗，plugin 的 MCP 設定也不能
+帶入使用者自己的 URL。所以連線由使用者新增一次（`<URL>` 為使用者提供的位址）：
+
+```bash
+codex mcp add plasma --url <URL>
+```
+
+已有 `plasma` 連線時不重複新增；位址錯誤時先 `codex mcp remove plasma` 再新增。
+使用者說「幫我登入 Plasma／連結 Plasma」時：
 
 - 已授權且工具可用時，以 `whoami` 核對，不重新開啟 OAuth。
 - 需要登入時，優先使用宿主實際提供的 MCP／plugin 授權工具，傳入實際 server ID，

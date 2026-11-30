@@ -42,7 +42,7 @@ Gateway 只提供新流程的建立、查詢、同步與排程工具，不提供
 支援 views:read、knowledge:read、query:run、views:write，不需要 data-api:publish 或 export scopes。
 本次程式提交不修改部署環境或 config.toml 的個人連線設定。
 
-公開 MCP endpoint 為 https://plasma-mcp.bbg-x.top/mcp。
+plugin 不內建 MCP endpoint，由使用者在安裝時填入各部署的 gateway 位址。
 保留受信任 HTTPS、正確 public_url／issuer／discovery 與 callback 設定。
 2026-09-22 先前連線測試曾看到 discovery 指向舊內網網址；本次未重新驗證部署，
 發布前需確認外部 OAuth 流程，不將本機測試通過視為部署已完成。
