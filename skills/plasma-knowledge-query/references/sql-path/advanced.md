@@ -85,8 +85,9 @@
    - 補洞讀到來源禁止某種用途的欄位（例如計算罰款時讀舊費率表的費率）會被拒，回覆指出改讀哪張標準表，照它改；
    - `expects.write` 為 `choice` 的洞用選擇回答，不寫運算式：請求帶 `choose`（洞的 `where` → `expects.choices` 之一）重新編譯，不帶 `fills`；之後還缺的會成為新的洞，依新的 `compile_id` 補。選哪一個同樣先看事實，事實分不出來時問使用者；
    - 以 `compile_query` 帶 `fills`（洞的 id → 運算式）、`answers`（洞的 id → 這一筆的依據）與 `compile_id`（給出這些洞的那次編譯回覆的值）再送；`compile_id` 指名那次的請求，不用把請求重送一次。同一個 `compile_id` 已接受的補洞會保留：再送時只帶新的或改正的，沒送的洞沿用原本的補法；要清掉某個洞的補法，送空字串 `""`。回覆的 `filled_from` 標出每個已補的洞來自這次（`this_call`）或沿用（`kept`）。同一個請求不帶 `fills` 重新編譯時（例如為了重看洞），已接受的補洞照樣沿用；不再適用的列在 `dropped_fills`（洞與原因），依它重補。`answers` 與 `bind` 的 `answer` 寫這一筆補的依據：使用者說的照錄原話；推測的以「代理推測：」開頭，寫補成什麼與依據。`reading` 會列出每一筆，所以看得出哪些是推測。其餘部分由程式產生；補齊後回傳的 `sql` 是實際要執行的那份，別名與結構可能和寫運算式時不同：通常是最佳化過的版本（`optimized` 為 true），Plasma 驗證不過時退回照規則逐段寫的版本（`optimized` 為 false）。
-4. **關聯洞**（`reason` 為 `relation_unverified` 或 `relation_refuted`）是知識庫有這條關聯、但程式這次不讀它。洞的 `relation` 帶著這條關聯的完整內容：兩端的表（`from`、`to`）、連接欄位（`on`）、經過的表（`through`）與條件（`condition`）、基數與文件寫的原文（`stated`、`qualifier`）、出處（`doc`、`line`），以及狀態與原因（`status`、`use`、`reason`、`detail`；推翻時有抽樣筆數 `checked_rows` 與違反筆數 `violations`）。
-   - `relation_unverified`：文件寫了兩張表怎麼連接，Plasma 還沒驗證或無法驗證。依 `relation` 自己寫出那一段，記成一筆推測，依據是文件的原文與出處。
+4. 文件寫明、Plasma 還沒驗證的關聯，程式照文件讀，不成為洞：回覆的 `unverified_relations` 列出每一條（兩端的表、連接、出處 `doc`、`line`）。把它們列進「需要你核對的」（第 3.1 節），寫明「這條關聯文件有寫、尚未驗證」。
+   **關聯洞**（`reason` 為 `relation_unverified` 或 `relation_refuted`）是知識庫有這條關聯、但程式這次不讀它。洞的 `relation` 帶著這條關聯的完整內容：兩端的表（`from`、`to`）、連接欄位（`on`）、經過的表（`through`）與條件（`condition`）、基數與文件寫的原文（`stated`、`qualifier`）、出處（`doc`、`line`），以及狀態與原因（`status`、`use`、`reason`、`detail`；推翻時有抽樣筆數 `checked_rows` 與違反筆數 `violations`）。
+   - `relation_unverified`：文件寫了兩張表怎麼連接，但 Plasma 驗證不了（`relation.reason` 說缺什麼，例如缺版本規則或期間沒寫含不含結束日）。依 `relation` 自己寫出那一段，記成一筆推測，依據是文件的原文與出處。
    - `relation_refuted`：Plasma 抽樣驗證時推翻了這條關聯。把洞的 `question` 原樣問使用者（問句已說明是哪條關聯、為什麼沒讀與違反筆數），使用者確認依它讀取後才補；每份 SQL 都會再出現這個洞，每次都問，不沿用上次的回答。
    - 補法：照洞的 `expects.write` 寫一個運算式。有 `expects.u` 時，依 `relation` 的 `on` 寫 t 與 u 怎麼對上；有 `through` 時用 `EXISTS` 經過那些表，並套用 `condition`。以 `fills` 再編譯。
    - `relation.reason` 為 `join_unknown` 時，文件沒有寫連接鍵各是哪個欄位：兩張表的鍵與欄位附註指得出來時照它推測；指不出來時問使用者。
@@ -122,6 +123,7 @@
 `complete` 為 true 時交給呼叫技能的是回覆的 `sql`（實際執行的那份）、`reading`（已列出每一筆補上的內容）、結果與 `basis`、`release`，以及上面兩段清單；補上的內容由 `reading` 呈現，不另外轉述。
 題目對編譯結果還有要求、請求本身表達不了時（指定的欄名、兩欄相除的比率、只要部分欄位、只留算出的差額不為零的列、民國年與日期格式、排序），把它寫成 `compile_query` 的 `outer`：
 一段只讀 `report`（編譯出的結果）的 `SELECT`，例如 `SELECT branch_id AS 分館, loans AS 借閱數 FROM report WHERE loans > 0`。跟 `fills` 一起送，或已完成的編譯帶 `compile_id` 與 `outer` 再送一次；回覆的 `sql` 就是包好、經 Plasma 驗證的那份，照它執行與交出。
+結果要附的合計、平均、差值與比率也寫在 `outer` 裡由 SQL 算，例如 `SELECT branch_id, sum(loans) AS loans FROM report GROUP BY ROLLUP(branch_id)`（`CUBE`、`GROUPING SETS` 也可以）；交給使用者的每個數字都照查詢結果的列抄寫，不自己加總。
 `outer` 只能讀 `report`，不連接其他表；結果缺的欄位改在請求裡要（分組、`measures`、`derived`、`select` 的屬性）。編譯出的內層原封不動：它的條件、連接、分組與計算都是知識庫的定義。`outer` 做了什麼列在「我自己決定的」。
 遞迴（例如一位讀者往下推薦到的所有讀者）寫在篩選的 `ask`：它的洞以 `EXISTS` 包住附欄名清單的遞迴 CTE 補，例如 `EXISTS (WITH RECURSIVE down(member_id) AS (…) SELECT 1 FROM down d WHERE d.member_id = t."member_id")`。
 使用者核准的代碼名稱補充也放在 `outer`，以 `CASE` 轉換（[代碼名稱的候選補充](../code-names.md)）。
