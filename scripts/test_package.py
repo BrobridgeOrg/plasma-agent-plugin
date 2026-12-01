@@ -612,6 +612,17 @@ class KnowledgeQueryTest(unittest.TestCase):
             self.assertEqual(version, data['version'], manifest)
         self.assertTrue((ROOT / 'releases' / f'v{version}.md').exists())
 
+    def test_stated_relations_are_listed_and_totals_come_from_sql(self):
+        """A relationship a source states and Plasma has not verified is
+        read as stated and listed for the person to check; totals of a
+        result are computed by SQL over report, never added up by hand."""
+        text = self.text('plasma-knowledge-query', 'references', 'sql-path', 'advanced.md')
+        self.assertIn('`unverified_relations`', text)
+        self.assertIn('ROLLUP', text)
+        report = self.text('plasma-report', 'SKILL.md')
+        self.assertIn('`unverified_relations`', report)
+        self.assertIn('ROLLUP', report)
+
     def test_sql_rules_are_written_once(self):
         rules = self.text('plasma-knowledge-query', 'references', 'sql-path', 'plasma-sql.md')
         self.assertIn('approx_percentile', rules)

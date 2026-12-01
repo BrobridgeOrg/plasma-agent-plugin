@@ -25,7 +25,8 @@ description: >-
 1. 以 `run_query` 執行 `complete` 的 `sql`。
    題目對結果的要求請求本身表達不了時（例如指定欄名、兩欄的比率、只要部分欄位或部分列、年份以民國年顯示、日期格式、排序、四捨五入），照 sql-path 第 3.1 節寫成 `compile_query` 的 `outer`（只讀 `report`），
    執行回覆的 `sql`；`outer` 做了什麼要在回報中說明。
-2. 交出結果時一併說明：算的是什麼（`reading`）、截點、依據的發布版本與規則，以及 `basis` 中的假設；套用的群組規則（`basis.group_rules`）、條件式讀法、讀到的退役表與輸出的敏感欄位（`basis.sensitive_columns`）也附來源說明。使用者明說不要某條群組規則時，照 sql-path 第 2 節以 `scopes` 取消後重新編譯。
+   結果要附的合計、平均、差值與比率也寫在 `outer` 裡由 SQL 算（例如 `SELECT customer, sum(total) AS total FROM report GROUP BY ROLLUP(customer)`）；回報裡的每個數字都照查詢結果的列抄寫。
+2. 交出結果時一併說明：算的是什麼（`reading`）、截點、依據的發布版本與規則，以及 `basis` 中的假設與 `unverified_relations`（文件寫明、尚未經 Plasma 驗證、依文件讀取的關聯，附文件與行號）；套用的群組規則（`basis.group_rules`）、條件式讀法、讀到的退役表與輸出的敏感欄位（`basis.sensitive_columns`）也附來源說明。使用者明說不要某條群組規則時，照 sql-path 第 2 節以 `scopes` 取消後重新編譯。
 3. 接著照 sql-path 第 3.1 節列出兩段：**需要你核對的**（每筆推測：知識庫缺什麼、補成什麼、依據、不對時結果哪裡會變）與**我自己決定的**（欄名、排序、呈現這類不改變定義的選擇）。沒有推測時明說這份結果全部依已發布的知識。
 4. 使用者核對後照第 3.1 節處理：說對的才寫回知識庫，帶使用者的原話：補洞的用 `keep_fills`，你自己依規則寫的 SQL 用 `keep_agreed`；說不對的依他的話重補、重新執行。
 5. 結果看起來不合理時，先回頭核對 `reading` 與補上的運算式，把可疑的那一筆列在需要核對的最前面。
