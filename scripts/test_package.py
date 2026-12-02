@@ -623,6 +623,15 @@ class KnowledgeQueryTest(unittest.TestCase):
         self.assertIn('`unverified_relations`', report)
         self.assertIn('ROLLUP', report)
 
+    def test_fills_read_related_rows_windows_and_ctes(self):
+        """A fill reads the row its row meets by the alias the hole lists
+        with on, other rows of its own table by a window function, and what
+        no one expression says by the standalone query cte_fill shows."""
+        text = self.text('plasma-knowledge-query', 'references', 'sql-path', 'advanced.md')
+        self.assertIn('帶 `on` 的別名', text)
+        self.assertIn('OVER (PARTITION BY', text)
+        self.assertIn('`expects.cte_fill`', text)
+
     def test_sql_rules_are_written_once(self):
         rules = self.text('plasma-knowledge-query', 'references', 'sql-path', 'plasma-sql.md')
         self.assertIn('approx_percentile', rules)
