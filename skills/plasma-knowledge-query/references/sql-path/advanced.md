@@ -77,8 +77,11 @@
    - 只有 `bind` 與 `define` 都表達不了時，才為洞寫**一個運算式**，寫法照 [Plasma SQL 寫法](plasma-sql.md)。`expects.write` 說要寫什麼：
      - `value`：`expects.t` 那張表的一列 t 的值，用 t 的欄位寫（欄位在 `t_columns`，種類在 `kind`），例如 `date_trunc('month', t."returned_at")`；
      - `condition`：哪些列 t 算在內，例如 `t."returned_at" IS NOT NULL`；有 `expects.u` 時，寫 t 與 `u` 那張表的一列怎麼對上，例如 `t."branch_id" = u."branch_id"`；
+     - `aliases` 裡帶 `on` 的別名，是 t 那一列在另一張表對到的那一列（至多一列）：像 t 一樣讀它的欄位，例如 `t."returned_at" > members."expires_at"`；程式照 `on` 把它接上，運算式裡直接讀就好；
      - 沒有 t、只有 `aliases` 的值或條件，用那些別名寫：讀表的別名寫明表與欄位（`table`、`columns`），像 t 一樣讀它的欄位；標 `computed`（附概念名稱）的是編譯器為那個概念寫的中間結果，運算式讀它以外的別名。`rows` 只出現在整份報表都是洞的時候：寫一個用括號包起來的查詢，輸出 `expects.columns` 那幾欄。
-   - 要用到其他列時（彙總明細、取最新一筆、比對區間），在運算式裡放一個只回一欄、以 t 對應的子查詢，條件則用 `EXISTS`，例如 `(SELECT sum(f."fine_cents") FROM "lib"."fines" f WHERE f."loan_id" = t."loan_id")`。表名照 `read_schema` 查到的寫，程式會照這份查詢的截點與版本讀它；不要在子查詢裡再包一層讀 t 的子查詢；取某時點以前最新的一筆用 `max_by(值, 時間)`，不用 `ORDER BY … LIMIT 1`（這兩種 Plasma SQL 都不支援，會回「correlated subquery is not supported」）。
+   - 要用到同一張表的其他列時（前一筆、累計、排名），寫視窗函數，例如 `lag(t."returned_at") OVER (PARTITION BY t."member_id" ORDER BY t."loaned_at")`；視窗算的是這張表在這份查詢裡的全部列。
+   - 要用到其他表的多列時（彙總明細、取最新一筆、比對區間），在運算式裡放一個只回一欄、以 t 對應的子查詢，條件則用 `EXISTS`，例如 `(SELECT sum(f."fine_cents") FROM "lib"."fines" f WHERE f."loan_id" = t."loan_id")`。表名照 `read_schema` 查到的寫，程式會照這份查詢的截點與版本讀它；不要在子查詢裡再包一層讀 t 的子查詢；取某時點以前最新的一筆用 `max_by(值, 時間)`，不用 `ORDER BY … LIMIT 1`（這兩種 Plasma SQL 都不支援，會回「correlated subquery is not supported」）。
+   - 洞有 `expects.cte_fill` 時，一個運算式寫不出來的（合併重疊區間、逐筆累計、遞迴）可以改寫一段獨立的查詢：照 `cte_fill` 的樣子以 `WITH` 開頭，最後 `SELECT` 出它列的那幾個鍵欄（值的洞再加一欄 `val`），表名寫 `db.table`、要用的表在裡面自己連接；條件的洞選出算在內的列。
    - 列的身分、`c1` 與 t 的資料列都由程式寫，運算式裡不寫；單位的洞填一個正數，存放值乘上它就是宣告的單位；
    - 每一列的值（`value`，有 t）隨那一列而定，條件（`condition`）決定哪些列算：不讀任何列的運算式（例如 `TRUE`、`1 = 1`）會被拒。只有使用者的回答說每一列都是同一個值時（條件是每一列都算或都不算），才填那個值（條件填 `TRUE` 或 `FALSE`），並在請求帶 `constant`（洞的 id → true）；
    - 運算式要是完整可剖析的 SQL：剖析不過的（例如留著佔位字）會被拒，回覆附剖析停在哪裡與 Plasma 的訊息，照它改；
