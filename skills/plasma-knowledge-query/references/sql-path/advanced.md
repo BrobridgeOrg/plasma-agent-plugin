@@ -95,7 +95,7 @@
    - 補法：照洞的 `expects.write` 寫一個運算式。有 `expects.u` 時，依 `relation` 的 `on` 寫 t 與 u 怎麼對上；有 `through` 時用 `EXISTS` 經過那些表，並套用 `condition`。以 `fills` 再編譯。
    - `relation.reason` 為 `join_unknown` 時，文件沒有寫連接鍵各是哪個欄位：兩張表的鍵與欄位附註指得出來時照它推測；指不出來時問使用者。
    - 編譯可能要等 Plasma 就地驗證需要的關聯（每次最多幾條，抽樣執行）；照常等待 `compile_query` 回覆，驗證通過的關聯不再是洞。
-5. 回覆的 `complete` 為 true 才有 SQL；`validation.valid` 為 false 時這份 SQL 不能執行。錯誤在你寫的運算式：依錯誤自己修改再送，直到通過，不必問使用者。錯誤不在運算式：這是編譯器的問題，不要改運算式，如實告訴使用者並附上錯誤。
+5. 回覆的 `complete` 為 true 才有 SQL，執行時以 `run_query` 帶 `compile_id`（回覆的 `run`），不把 `sql` 抄進參數；`validation.valid` 為 false 時這份 SQL 不能執行。錯誤在你寫的運算式：依錯誤自己修改再送，直到通過，不必問使用者。錯誤不在運算式：這是編譯器的問題，不要改運算式，如實告訴使用者並附上錯誤。
 6. 知識允許一個成員有好幾個值的地方，SQL 讀成每個成員一個值，執行時會檢查。執行時查詢說某個成員有不只一個值：問使用者每個值都要算（`aggregate` 帶 `each` 為 true，或把那個屬性放進 `select` 的 `each`，一個值一列，再編譯一次），還是只取哪一個。
 
 ### 3.1 列給使用者核對
@@ -125,7 +125,7 @@
 
 `complete` 為 true 時交給呼叫技能的是回覆的 `sql`（實際執行的那份）、`reading`（已列出每一筆補上的內容）、結果與 `basis`、`release`，以及上面兩段清單；補上的內容由 `reading` 呈現，不另外轉述。
 題目對編譯結果還有要求、請求本身表達不了時（指定的欄名、兩欄相除的比率、只要部分欄位、只留算出的差額不為零的列、民國年與日期格式、排序），把它寫成 `compile_query` 的 `outer`：
-一段只讀 `report`（編譯出的結果）的 `SELECT`，例如 `SELECT branch_id AS 分館, loans AS 借閱數 FROM report WHERE loans > 0`。跟 `fills` 一起送，或已完成的編譯帶 `compile_id` 與 `outer` 再送一次；回覆的 `sql` 就是包好、經 Plasma 驗證的那份，照它執行與交出。
+一段只讀 `report`（編譯出的結果）的 `SELECT`，例如 `SELECT branch_id AS 分館, loans AS 借閱數 FROM report WHERE loans > 0`。跟 `fills` 一起送，或已完成的編譯帶 `compile_id` 與 `outer` 再送一次；回覆的 `sql` 就是包好、經 Plasma 驗證的那份，`run_query {compile_id}` 執行的就是它，交出時照它說明。
 結果要附的合計、平均、差值與比率也寫在 `outer` 裡由 SQL 算，例如 `SELECT branch_id, sum(loans) AS loans FROM report GROUP BY ROLLUP(branch_id)`（`CUBE`、`GROUPING SETS` 也可以）；交給使用者的每個數字都照查詢結果的列抄寫，不自己加總。
 `outer` 只能讀 `report`，不連接其他表；結果缺的欄位改在請求裡要（分組、`measures`、`derived`、`select` 的屬性）。編譯出的內層原封不動：它的條件、連接、分組與計算都是知識庫的定義。`outer` 做了什麼列在「我自己決定的」。
 遞迴（例如一位讀者往下推薦到的所有讀者）寫在篩選的 `ask`：它的洞以 `EXISTS` 包住附欄名清單的遞迴 CTE 補，例如 `EXISTS (WITH RECURSIVE down(member_id) AS (…) SELECT 1 FROM down d WHERE d.member_id = t."member_id")`。

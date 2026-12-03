@@ -497,6 +497,22 @@ class AdvancedSkillsTest(unittest.TestCase):
                      '授權頁請勾選『文件分析』', '這個連線沒有開啟「…」'):
             self.assertIn(word, setup, word)
         self.assertNotIn('每次授權都會取得這個部署支援的完整權限', setup)
+        # The tool sets are ticked on the page after the workspace (gateway
+        # 2026-12-03): below a long workspace list they were out of sight.
+        self.assertIn('下一頁再勾選', setup)
+        self.assertNotIn('同一頁還要勾選', setup)
+
+    def test_reports_run_by_compile_id(self):
+        """run_query runs a complete compile by its compile_id (gateway and
+        Ophion 2026-12-03): the agent does not copy the compiled SQL into
+        the call (inkh-1203c: inkling copied 12 of 28 with changes, 5 no
+        longer parsing)."""
+        report = self.skill('plasma-report')
+        self.assertIn('以 `run_query` 帶 `compile_id` 執行 `complete` 的編譯', report)
+        self.assertIn('參數不必抄 SQL', report)
+        self.assertNotIn('以 `run_query` 執行 `complete` 的 `sql`', report)
+        sql_path = (ROOT / 'skills/plasma-knowledge-query/references/sql-path/advanced.md').read_text(encoding='utf-8')
+        self.assertIn('執行時以 `run_query` 帶 `compile_id`', sql_path)
 
 
 class MissingReferenceTest(unittest.TestCase):
