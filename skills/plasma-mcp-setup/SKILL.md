@@ -22,7 +22,8 @@ description: >-
   代理不得代開。
 - 只有使用者在**後續新訊息**確認已完成授權後，才開始新回合並呼叫 `whoami` 核對。
 
-交接時只需回覆：「授權頁已交由系統預設瀏覽器開啟；請完成登入與 workspace 選擇後告訴我。」
+交接時只需回覆：「授權頁已交由系統預設瀏覽器開啟；請完成登入、選擇 workspace 與要開啟的工具後告訴我。」
+使用者要做的事需要「文件分析」（上傳或分析文件、補待補項目、重新對應）時，交接句後面加一句：「授權頁請勾選『文件分析』，也要出報表的話一併勾選『報表與查詢』。」
 
 設定連線時只回報要使用者做什麼、以及做完的結果。不要解說 OAuth 或 MCP 的運作原理，
 不要列出你讀過或檢查過哪些檔案，也不要在完成後補一段說明。
@@ -40,8 +41,9 @@ plugin 不內建 endpoint：每個部署的 gateway 位址不同，由使用者�
 安裝 plugin 或設定 URL 都不等於已完成授權。
 
 連線一律走 **OAuth**：使用 plugin 提供的連線，由宿主開啟瀏覽器完成授權。
-使用者以自己的 Plasma 帳號登入、選 workspace，**選定即完成授權**，沒有額外的權限確認頁。
-每次授權都會取得這個部署支援的完整權限，token 由宿主保管並自動更新，
+使用者以自己的 Plasma 帳號登入，在同一頁選 workspace；這個系統提供文件分析時，同一頁還要勾選
+要開啟的工具組（「報表與查詢」預設勾選、「文件分析」，至少一組，見〈核對連線〉）。
+按下「授權並連結」即完成授權，沒有額外的權限確認頁。token 由宿主保管並自動更新，
 不需要手動複製任何憑證。
 
 1. 工具已可用時，先呼叫 `whoami` 核對連線，不重新要求設定或登入。
@@ -121,23 +123,38 @@ codex mcp add plasma --url <URL>
 
 ## 核對連線
 
-`whoami` 回報 workspace 名稱與 ID、授權帳號、scopes 與知識服務狀態。
+`whoami` 回報 workspace 名稱與 ID、授權帳號、scopes、知識服務狀態、知識庫的種類（`Mode` 一行，`knowledge_mode`），
+以及這個連線開啟與未開啟的工具組。
 核對本次任務需要的 workspace。遇到多個 Plasma 連線，選定一個後，
 Plasma view 工具與知識庫工具均使用該連線；不要混用不同連線的物件 ID。
 工具名稱可能帶宿主命名空間，以實際可用工具及 schema 為準。
 
+### 工具組
+
+這個系統提供文件分析時，授權頁讓使用者勾選要開啟的工具組，連線只列出開啟的那幾組的工具：
+
+| 工具組 | 能做的事 | 授予的 scopes |
+|---|---|---|
+| 報表與查詢 | 查資料表、欄位與業務規則，依規則出報表，建立 view／mview／pview；把使用者在報表中確認過的補洞與關聯存進 Commit 區 | `views:read`、`knowledge:read`、`query:run`、`views:write` |
+| 文件分析 | 上傳文件交給知識庫分析、提交分析結果、對應欄位、補待補項目、重新對應 | `views:read`、`knowledge:write`、`query:run` |
+
+`whoami` 的「已開啟的工具」列出這個連線開了哪幾組，「未開啟」列出沒開的組與做什麼用。
+要做的事需要沒開的那一組時，請使用者重新連結這個 MCP server，在授權頁勾選它，要保留的組一併勾選；
+重新連結前不要呼叫那一組的工具，也不改用其他工具繞過。工具回覆說「這個連線沒有開啟「…」」時同樣處理。
+系統沒有提供文件分析時，`whoami` 不列工具組，授權頁也不顯示勾選，授權一次就取得全部權限。
+
 | scope | 允許的操作 |
 |---|---|
 | `views:read` | 讀取 view／mview／pview 與同步排程；每次授權都會包含這項 |
-| `knowledge:read` | 讀這個 workspace 的知識：資料表與欄位的意義、業務規則與來源文件 |
-| `knowledge:write` | 寫入這個 workspace 的知識：上傳文件、提交分析結果與回答問題；發布仍須由人在頁面上確認。這個系統提供知識寫入時才會出現 |
+| `knowledge:read` | 讀這個 workspace 的知識：資料表與欄位的意義、業務規則與來源文件；並把使用者在報表中確認過的補洞與關聯存進 Commit 區，發布仍須由人在頁面上確認 |
+| `knowledge:write` | 分析文件寫入這個 workspace 的知識：上傳文件、提交分析結果、對應欄位與回答待補問題；發布仍須由人在頁面上確認。這個系統提供文件分析時才會出現 |
 | `query:run` | 執行唯讀 SQL 與 pview 驗證查詢；回傳樣本不代表完整資料 |
 | `views:write` | 建立 mview／pview、啟動同步與設定排程；同步仍需 skill 個別確認 |
 
-授權一次會取得這個系統提供的全部權限，所以正常情況不會缺 scope。仍以 `whoami` 的實際
-scopes 為準：舊的連線可能是在這個行為之前建立的，只帶部分權限。
-遇到工具回報缺少 scope 時，請使用者重新授權一次即可，不要重複呼叫遭拒工具。
-其他權限齊全而只少 `knowledge:write` 時，是這個系統不提供知識寫入，不必重新授權。
+以 `whoami` 的實際 scopes 與工具組為準：勾選工具組之前建立的連線帶全部 scopes，等於兩組都開；
+更早的連線可能只帶部分權限。遇到工具回報缺少 scope 時，請使用者重新連結一次並勾選需要的工具組，
+不要重複呼叫遭拒工具。其他權限齊全而只少 `knowledge:write`、`whoami` 也沒有列出工具組時，
+是這個系統不提供文件分析，不必重新授權。
 
 知識工具以工具清單實際提供的為準，怎麼查依 [查 Plasma 知識庫](../plasma-knowledge-query/SKILL.md)。
 核對連線時只說明這個系統有的功能。
@@ -150,12 +167,13 @@ scopes 為準：舊的連線可能是在這個行為之前建立的，只帶部�
 | OAuth 導向內網或舊網域 | 請管理員修正 gateway 公開 base URL 與 OAuth discovery 中的 issuer／endpoints；plugin 不自行覆寫授權網址 |
 | 選完 workspace 後頁面停在原地 | 瀏覽器擋住了導回本機的那一步，見下節 |
 | 授權頁顯示「授權流程已結束／已逾時」 | 用的是舊分頁，改用當次 `mcp auth` 印出的網址 |
-| 舊連線只有部分權限 | 在改為一次授予全部之前建立的，重新授權一次即可 |
+| 舊連線只有部分權限 | 很早以前建立的連線，重新連結一次並勾選需要的工具組 |
+| 要用的工具不在清單上（例如要分析文件卻沒有 `request_upload`、要出報表卻沒有 `compile_query`） | 看 `whoami` 的工具組：沒開的組請使用者重新連結並勾選，要保留的組一併勾選 |
 | 回到宿主仍顯示未授權 | 確認瀏覽器已看到成功頁；再用 `opencode mcp debug plasma` 之類的指令查狀態 |
 | 缺少 pview／sync／排程工具 | 管理員需部署新版 gateway 並重啟，宿主刷新工具清單；無須模式設定，重新登入不會補出舊版尚未實作的工具 |
 | 工具缺少 scope | 依上節重新授權；plugin 不能代替 gateway 授予權限 |
 | Plasma `403` | 與缺少 scope 不同，由 Plasma 管理員檢查 workspace 成員與權限 |
-| 有 Plasma 工具但沒有知識工具 | 用 `whoami` 區分未配置知識庫、缺 `knowledge:read` 或服務不可用 |
+| 有 Plasma 工具但沒有知識工具 | 用 `whoami` 區分未配置知識庫、沒有知識權限（未開「報表與查詢」）或服務不可用 |
 | 知識工具 `404`／尚無已發布知識 | 這個 workspace 還沒有已發布的知識，不是連線問題；依 [查 Plasma 知識庫](../plasma-knowledge-query/SKILL.md) 的「工具缺少或失敗」處理 |
 | workspace 不符 | 重新授權並選擇正確 workspace；不自行替換參數繞過 |
 | 連線只使用舊式 SSE | 使用支援 Streamable HTTP 的連線方式 |
@@ -186,7 +204,7 @@ OAuth 最後一步是從 gateway 導回 `127.0.0.1` 的本機接收埠。
 
 
 本流程不要求匯出或 API 發布權限，API 由使用者自行建立。
-所需工具：whoami、list_views、get_view、run_query、create_view、sync_view、
+所需工具（屬於「報表與查詢」）：whoami、list_views、get_view、run_query、create_view、sync_view、
 get_view_schedule、set_view_schedule、list_pviews、get_pview、create_pview、execute_pview，
 以及 Plasma 知識庫工具。缺少任一所需能力時回報缺口，不靜默退回舊流程。
 宿主顯示其他後端工具或授權帶有較廣 scopes，不代表 plugin 應接續使用。

@@ -27,7 +27,7 @@ description: >-
 ## 共通規則
 
 - 全程台灣繁體中文；SQL、DAX、M、工具名稱、識別名稱與 URL 保留原樣。
-- 先用 `whoami` 核對 workspace；工具或權限不足時依 [連線技能](../plasma-mcp-setup/SKILL.md) 處理。
+- 先用 `whoami` 核對 workspace；有工具組時需要「報表與查詢」。工具或權限不足時依 [連線技能](../plasma-mcp-setup/SKILL.md) 處理。
 - 使用 `whoami`、`list_pviews`、`get_pview`、`list_views`、`get_view`、`execute_pview`。
   `execute_pview` 只用於核對欄位、型別與筆數，**不作為 BI 的資料來源或內嵌資料**。
 - Power BI 路徑先探查宿主提供的 Power BI MCP。使用者指定 MCP 時，須實際使用其

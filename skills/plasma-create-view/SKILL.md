@@ -33,7 +33,7 @@ pview 每次執行時代入 `@參數` 即時查詢、本身不儲存資料，所
 ## 共通規則與工具
 
 - 全程台灣繁體中文；SQL、工具名稱、識別名稱與 URL 保留原樣。
-- 先用 `whoami` 核對 workspace、權限與知識服務；全程使用同一連線。
+- 先用 `whoami` 核對 workspace、權限與知識服務；有工具組時需要「報表與查詢」，沒開時依 [連線技能](../plasma-mcp-setup/SKILL.md) 的「工具組」處理。全程使用同一連線。
   工具或權限不足時依 [連線技能](../plasma-mcp-setup/SKILL.md) 處理，不改用 shell／REST 繞過。
 - 本流程使用 Plasma 知識庫工具、`whoami`、`list_views`、`get_view`、`run_query`、
   `create_view`、`sync_view`、`get_view_schedule`、`set_view_schedule`、

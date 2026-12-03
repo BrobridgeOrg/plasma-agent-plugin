@@ -8,9 +8,9 @@ description: >-
 
 全程使用台灣繁體中文；工具名稱、欄位名稱、符號與網址保留原樣。
 
-開始前先確認連線：依 [連結 Plasma 與診斷](../plasma-mcp-setup/SKILL.md) 完成授權，以 `whoami` 核對 workspace 與 `knowledge:write`，並以 `run_status` 記下 `setup.commit_page`（使用者確認發布的頁面）。
+開始前先確認連線：依 [連結 Plasma 與診斷](../plasma-mcp-setup/SKILL.md) 完成授權，以 `whoami` 核對 workspace 與 `knowledge:write`（工具組「文件分析」），並以 `run_status` 記下 `setup.commit_page`（使用者確認發布的頁面）。
 
-**本 skill 只用於進階模式。** 核對 scopes 之前，先依 [查 Plasma 知識庫](../plasma-knowledge-query/SKILL.md) 判斷模式：工具清單沒有 `compile_query`、但有 `search_knowledge` 時，這個系統是一般模式（建立後不會改變）。這時告訴使用者：這個系統是一般模式，plugin 目前沒有一般模式的補缺口流程，待補的問題請在 Plasma 介面處理。然後結束本 skill：不要求使用者重新授權，也不改用其他工具或自己寫 SQL 繞過。兩組工具都沒有時，依連結 Plasma 與診斷的「診斷」處理。
+**本 skill 只用於進階模式。** 核對 scopes 之前，先依 [查 Plasma 知識庫](../plasma-knowledge-query/SKILL.md) 判斷模式：`whoami` 的 `Mode` 是 `simple`（沒有 `Mode` 一行時：工具清單沒有 `compile_query`、但有 `search_knowledge`）時，這個系統是一般模式（建立後不會改變）。這時告訴使用者：這個系統是一般模式，plugin 目前沒有一般模式的補缺口流程，待補的問題請在 Plasma 介面處理。然後結束本 skill：不要求使用者重新授權，也不改用其他工具或自己寫 SQL 繞過。是進階模式而 `whoami` 的「已開啟的工具」沒有「文件分析」時，這個連線沒開這一組工具：請使用者依 [連結 Plasma 與診斷](../plasma-mcp-setup/SKILL.md) 的「工具組」重新連結並勾選「文件分析」（也要出報表的話一併勾選另一組），使用者確認重新連結前結束本 skill，不改用其他工具繞過。模式判斷不出、知識工具也都沒有時，依連結 Plasma 與診斷的「診斷」處理。
 
 待補項目是知識庫還缺的東西：缺定義、缺引用的文件、原文有歧義、對應沒做完，或等使用者裁決。補上的產物進 Commit 區，使用者發布後才生效。
 
