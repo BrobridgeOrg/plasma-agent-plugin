@@ -15,14 +15,16 @@ Plasma 知識庫保存來源系統的設計知識，**不保存實際資料列**
 ## 判斷知識庫的模式
 
 一個 workspace 的知識庫是一般模式或進階模式，建立後不會改變；兩種模式保存知識的方式不同，提供的工具也完全不同。
-以工具清單判斷，同一個工作只判斷一次：
+以 `whoami` 的 `Mode` 一行（`knowledge_mode`）判斷，同一個工作只判斷一次；`whoami` 沒有 `Mode` 一行時，改以工具清單判斷：
 
-| 工具清單有 | 模式 | 查法 |
-|---|---|---|
-| `read_knowledge`、`compile_query` | 進階模式 | [進階模式的查法](references/advanced.md) |
-| `search_knowledge`、`get_table_card` | 一般模式 | [一般模式的查法](references/standard.md) |
+| `Mode` | 工具清單有 | 模式 | 查法 |
+|---|---|---|---|
+| `advanced` | `read_knowledge`、`compile_query` | 進階模式 | [進階模式的查法](references/advanced.md) |
+| `simple` | `search_knowledge`、`get_table_card` | 一般模式 | [一般模式的查法](references/standard.md) |
 
-兩組都沒有時，依下節「工具缺少或失敗」判斷原因，不憑推測繼續。
+進階模式的查詢工具屬於工具組「報表與查詢」：`Mode` 是 `advanced` 而工具清單沒有 `read_knowledge` 時，看 `whoami` 的「已開啟的工具」，
+沒開這一組就請使用者依 [連結 Plasma 與診斷](../plasma-mcp-setup/SKILL.md) 的「工具組」重新連結並勾選「報表與查詢」。
+判斷不出模式、知識工具也都沒有時，依下節「工具缺少或失敗」判斷原因，不憑推測繼續。
 不混用兩種模式的工具，也不以另一種模式的做法代替。
 
 ## 工具缺少或失敗
@@ -31,8 +33,8 @@ Plasma 知識庫保存來源系統的設計知識，**不保存實際資料列**
 
 - **未設定**：這個 Plasma 部署沒有接上知識服務，沒有知識工具可用。
   據實告訴使用者，不要改用猜測的欄位語意繼續。
-- **沒有 `knowledge:read`**：這個連線沒有被授予知識權限。告訴使用者需要這個
-  權限，依 `plasma-mcp-setup` 的追加授權流程處理；以 `whoami` 核對授權結果，
+- **沒有知識權限**：這個連線沒有被授予知識權限（`whoami` 有工具組時，是沒開「報表與查詢」）。
+  告訴使用者需要這個權限，依 `plasma-mcp-setup` 的「工具組」重新連結並勾選；以 `whoami` 核對授權結果，
   不保證單純重連就能取得，不重試遭拒呼叫。
 - **無法連線**：知識服務暫時不可用。Plasma 自己的 view 工具不受
   影響，但在知識恢復前不要憑推測寫 SQL。

@@ -292,13 +292,17 @@ class AdvancedSkillsTest(unittest.TestCase):
     def test_report_skills_read_with_the_read_group(self):
         """The report and storage agents use the read group's tools
         (read_knowledge, compile_query), not the document analysis's
-        lookup_knowledge; an answer that cannot be kept still fills the hole
-        of this report."""
+        lookup_knowledge. The keeps are the report connection's own (tool
+        set 報表與查詢, Ophion 2026-12-03); what only the document analysis
+        keeps still fills the hole of this report, and the keep's reply
+        names the Commit page."""
         for name, text in (('report', self.skill('plasma-report')), ('lookup', self.reference('advanced.md')),
                            ('sql-path', self.compiled())):
             self.assertIn('read_knowledge', text, name)
             self.assertNotIn('lookup_knowledge', text, name)
-        self.assertIn('沒有 `keep_fills`', self.compiled())
+        compiled = self.compiled()
+        for word in ('工具組「報表與查詢」', '`keep_fills`、`keep_agreed` 照常保存', '只用在這份報表', '`commit_page`'):
+            self.assertIn(word, compiled, word)
 
     def test_a_stored_columns_derivation_is_read(self):
         """read_schema shows how a document says an existing column is
@@ -483,6 +487,16 @@ class AdvancedSkillsTest(unittest.TestCase):
     def test_setup_lists_knowledge_write(self):
         self.assertIn('`knowledge:write`', self.skill('plasma-mcp-setup'))
 
+    def test_setup_tells_the_tool_sets(self):
+        """The person ticks the tool sets on the authorization page (gateway
+        2026-12-03): the setup says what each does and grants, and a set
+        that is off is switched on by linking again, keeping the other."""
+        setup = self.skill('plasma-mcp-setup')
+        for word in ('### 工具組', '「報表與查詢」預設勾選', '已開啟的工具', '要保留的組一併勾選',
+                     '授權頁請勾選『文件分析』', '這個連線沒有開啟「…」'):
+            self.assertIn(word, setup, word)
+        self.assertNotIn('每次授權都會取得這個部署支援的完整權限', setup)
+
 
 class MissingReferenceTest(unittest.TestCase):
     def test_document_analysis_states_missing_references(self):
@@ -578,14 +592,24 @@ class KnowledgeQueryTest(unittest.TestCase):
 
     def test_advanced_only_skills_stop_in_simple_mode(self):
         """One plugin serves both modes, so an advanced-only skill can be
-        triggered on a simple-mode system: it tells the mode by the tools
-        before it checks knowledge:write, says what to do instead and stops,
-        without asking for a reauthorization that cannot grant the scope."""
-        for name in ('plasma-document-analysis', 'plasma-fill-gaps', 'plasma-remap', 'plasma-report'):
+        triggered on a simple-mode system: it tells the mode by whoami's Mode
+        (by the tools on an older gateway) before it checks knowledge:write,
+        says what to do instead and stops, without asking for a
+        reauthorization that cannot grant the scope. On an advanced system
+        whose connection has its tool set off, it asks to link again with it
+        ticked (gateway 2026-12-03): a connection with one set lists only
+        that set's tools, so the tools cannot tell the mode."""
+        sets = {'plasma-document-analysis': '文件分析', 'plasma-fill-gaps': '文件分析', 'plasma-remap': '文件分析',
+                'plasma-report': '報表與查詢'}
+        for name, label in sets.items():
             text = self.text(name, 'SKILL.md')
             for word in ('本 skill 只用於進階模式', '核對 scopes 之前', '`compile_query`', '`search_knowledge`',
-                         '結束本 skill', '不要求使用者重新授權', '../plasma-knowledge-query/SKILL.md'):
+                         '結束本 skill', '不要求使用者重新授權', '../plasma-knowledge-query/SKILL.md',
+                         '`Mode` 是 `simple`', f'沒有「{label}」', f'勾選「{label}」'):
                 self.assertIn(word, text, f'{name}: {word}')
+        entry = self.text('plasma-knowledge-query', 'SKILL.md')
+        for word in ('`Mode`', '`advanced`', '`simple`', '勾選「報表與查詢」'):
+            self.assertIn(word, entry, word)
         self.assertIn('請在 Plasma 介面上傳', self.text('plasma-document-analysis', 'SKILL.md'))
 
     def test_code_names_are_supplemented_in_either_mode(self):
