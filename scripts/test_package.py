@@ -301,7 +301,8 @@ class AdvancedSkillsTest(unittest.TestCase):
             self.assertIn('read_knowledge', text, name)
             self.assertNotIn('lookup_knowledge', text, name)
         compiled = self.compiled()
-        for word in ('工具組「報表與查詢」', '`keep_fills`、`keep_agreed` 照常保存', '只用在這份報表', '`commit_page`'):
+        for word in ('工具組「報表與查詢」', '`keep_fills`、`keep_agreed` 與關聯的確認照常保存', '只用在這份報表', '`commit_page`',
+                     '`submit_answer` 屬於「文件分析」'):
             self.assertIn(word, compiled, word)
 
     def test_a_stored_columns_derivation_is_read(self):

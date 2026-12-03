@@ -135,7 +135,7 @@ Plasma view 工具與知識庫工具均使用該連線；不要混用不同連�
 
 | 工具組 | 能做的事 | 授予的 scopes |
 |---|---|---|
-| 報表與查詢 | 查資料表、欄位與業務規則，依規則出報表，建立 view／mview／pview；把使用者在報表中確認過的補洞存進 Commit 區 | `views:read`、`knowledge:read`、`query:run`、`views:write` |
+| 報表與查詢 | 查資料表、欄位與業務規則，依規則出報表，建立 view／mview／pview；把使用者在報表中確認過的補洞與關聯存進 Commit 區 | `views:read`、`knowledge:read`、`query:run`、`views:write` |
 | 文件分析 | 上傳文件交給知識庫分析、提交分析結果、對應欄位、補待補項目、重新對應 | `views:read`、`knowledge:write`、`query:run` |
 
 `whoami` 的「已開啟的工具」列出這個連線開了哪幾組，「未開啟」列出沒開的組與做什麼用。
@@ -146,7 +146,7 @@ Plasma view 工具與知識庫工具均使用該連線；不要混用不同連�
 | scope | 允許的操作 |
 |---|---|
 | `views:read` | 讀取 view／mview／pview 與同步排程；每次授權都會包含這項 |
-| `knowledge:read` | 讀這個 workspace 的知識：資料表與欄位的意義、業務規則與來源文件；並把使用者在報表中確認過的補洞存進 Commit 區，發布仍須由人在頁面上確認 |
+| `knowledge:read` | 讀這個 workspace 的知識：資料表與欄位的意義、業務規則與來源文件；並把使用者在報表中確認過的補洞與關聯存進 Commit 區，發布仍須由人在頁面上確認 |
 | `knowledge:write` | 分析文件寫入這個 workspace 的知識：上傳文件、提交分析結果、對應欄位與回答待補問題；發布仍須由人在頁面上確認。這個系統提供文件分析時才會出現 |
 | `query:run` | 執行唯讀 SQL 與 pview 驗證查詢；回傳樣本不代表完整資料 |
 | `views:write` | 建立 mview／pview、啟動同步與設定排程；同步仍需 skill 個別確認 |

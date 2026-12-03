@@ -4,7 +4,7 @@
 知識沒說清楚的地方是洞：agent 先依已有的事實推測補上、把 SQL 做出來，再把每一筆推測列給使用者核對（第 3 節）。只用已發布的知識；Commit 區還沒發布的規則不會出現在 SQL 裡。
 不自己從頭寫 SQL，也不改動程式產生的部分。
 
-用的是工具組「報表與查詢」的工具：`read_knowledge`、`read_schema` 與 `compile_query` 只讀已發布的知識與 schema，`keep_fills`、`keep_agreed` 保存使用者確認的內容；文件分析用的工具屬於「文件分析」，這裡不用。
+用的是工具組「報表與查詢」的工具：`read_knowledge`、`read_schema` 與 `compile_query` 只讀已發布的知識與 schema，`keep_fills`、`keep_agreed`、`accept_relationship`、`complete_relationship` 保存使用者確認的內容；文件分析用的工具屬於「文件分析」，這裡不用。
 任何工具的回覆說內容未完（附 `cursor`、`has_more` 為 true）時，先以 `read_tool_reply` 帶那個 `cursor` 讀到 `has_more` 為 false，再呼叫其他工具。
 
 ## 1. 找到指標與概念，組成請求
@@ -118,7 +118,7 @@
   - 沒有經過補洞、你自己依讀到的規則寫的 SQL 裡的推測：用 `keep_agreed`，`question` 是使用者的問題，`confirmed` 每筆寫使用者的原話（`words`）、知識庫缺什麼（`lacked`）、你用的 SQL 條件或運算式照寫（`sql`）與推測的依據（`rests_on`）。每筆列成待補項目，由補齊缺口寫成知識。
   - 葉概念的 `bind` 與 `define` 組成的新概念：以 `submit_answer` 保存問題與使用者的原話，依補齊缺口第 4 節寫回 Commit 區。
   - 寫回的內容都進 Commit 區，使用者在 Commit 頁發布後，之後的查詢就不再有這些洞。
-  - `accept_relationship`、`complete_relationship` 與 `submit_answer` 屬於「文件分析」。這個連線沒開它時（`whoami` 的工具組），關聯的確認與 `bind`、`define` 只用在這份報表：告訴使用者，要讓之後的查詢也用到，須在開了「文件分析」的連線保存，或由有權限的人在缺口頁回答或補文件。`keep_fills`、`keep_agreed` 照常保存。
+  - `submit_answer` 屬於「文件分析」。這個連線沒開它時（`whoami` 的工具組），`bind` 與 `define` 只用在這份報表：告訴使用者，要讓之後的查詢也用到，須在開了「文件分析」的連線保存，或由有權限的人在缺口頁回答或補文件。`keep_fills`、`keep_agreed` 與關聯的確認照常保存，回覆的 `commit_page` 交給使用者。
 - **說不對的**：依使用者的話重補：以同一個 `compile_id` 只送改正的那幾個洞，`answers` 改成他的原話；報表重新執行。
 - **說不知道的**：報表保留這一筆，結果標明它是未經確認的推測；要建立 mview、pview 或 BI 時，由使用者決定要不要照這一筆建立。
   使用者回答了一般情況、只對某種邊界情況說不知道時（例如資料互相衝突、日期無效），先看那個情況真的發生時會怎樣：補上的值一列只能有一個，真的有兩個時查詢會失敗並說出是哪個概念；讀不成日期的文字也會讓查詢失敗。這類情況不會算錯：照已確認的部分補完、執行，回報時寫明這個情況還沒有規則，發生時查詢會報錯。會靜默算進結果的情況才是要核對的推測。
