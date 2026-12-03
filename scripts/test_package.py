@@ -233,13 +233,30 @@ class AdvancedSkillsTest(unittest.TestCase):
         self.assertLess(search, choose)
         self.assertLess(choose, bind)
 
-    def test_a_changed_request_compiles_again_before_it_fills(self):
-        """define and bind are the request: holes of the compile before them
-        are no holes of this one."""
+    def test_define_and_bind_go_on_under_the_compile_id(self):
+        """define and bind sent with the compile_id change that report's
+        request; the compile_id stays (Ophion fix/compile-chain-handles)."""
         text = self.compiled()
-        change = text.index('改變後')
-        self.assertIn('compile_id', text[change:change + 120])
-        self.assertIn('不帶 `fills`', text[change:change + 120])
+        change = text.index('要加或改 `define`、`bind` 時')
+        self.assertIn('帶同一個 `compile_id` 只送它們', text[change:change + 80])
+        self.assertIn('`compile_id` 不變', text[change:change + 120])
+        self.assertNotIn('依新的 `compile_id` 補', text)
+
+    def test_a_compile_id_is_one_reports_handle_until_it_ends(self):
+        """A compile_id is the handle of one report: every call of it sends
+        it and only what it adds; a compile without it starts over;
+        keep_fills ends it, and an ended or unknown id is not retried
+        (Ophion fix/compile-chain-handles, MCP 2026-07-28 handles)."""
+        text = self.compiled()
+        send = text.index('以 `compile_query` 帶 `fills`')
+        handle = text[send:send + 900]
+        for word in ('這份報表的代號', '之後每次都帶同一個 `compile_id`', '不帶 `compile_id` 的編譯是重新開始',
+                     '`COMPILE_KEPT`', '`COMPILE_EXPIRED`', '`COMPILE_UNKNOWN`', '不要重試同一個代號'):
+            self.assertIn(word, text[send:], word)
+        self.assertIn('只送新的或改正的', handle)
+        review = text[text.index('### 3.1 列給使用者核對'):]
+        kept = review.index('用 `keep_fills`')
+        self.assertIn('`keep_fills` 成功後這份報表就結束', review[kept:kept + 300])
 
     def test_a_concept_with_no_definition_is_filled_under_its_own_name(self):
         """A published concept that reads the hole keeps reading it: a new name
