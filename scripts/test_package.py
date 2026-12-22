@@ -123,7 +123,7 @@ class PackageTest(unittest.TestCase):
 
 class ApplyRulesTest(unittest.TestCase):
     """A case whose facts are in the question is put to the published rules
-    through compile_query: its facts fill the holes, SQL computes."""
+    through apply_rules: the agent gives facts, never SQL."""
 
     def setUp(self):
         self.text = (ROOT / 'skills' / 'plasma-apply-rules' / 'SKILL.md').read_text(encoding='utf-8')
@@ -140,41 +140,41 @@ class ApplyRulesTest(unittest.TestCase):
                      'plasma-guide/references/advanced.md'):
             self.assertIn('plasma-apply-rules/SKILL.md', (ROOT / 'skills' / path).read_text(encoding='utf-8'), path)
 
-    def test_every_shape_of_hole_has_its_fill(self):
-        """The columns a hole expects are the names the fill gives: a fill
-        that names them otherwise does not run."""
-        fills = re.findall(r'`(\(SELECT [^`]+\))`', self.section('## 3. ', '## 4. '))
-        self.assertEqual(len(fills), 6)
-        for fill in fills:
-            columns = re.match(r'\(SELECT ([a-z0-9, ]+) FROM \(VALUES ', fill).group(1)
-            self.assertIn(columns, ('id', 'c1', 'c1, c2', 'c1, d1'))
-            self.assertIn(f'AS v({columns})', fill)
-            self.assertEqual(fill.count('('), fill.count(')'))
+    def test_facts_are_given_and_no_sql_is_written(self):
+        self.assertIn('`apply_rules`', self.text[:self.text.index('# ')])
+        for word in ('VALUES', 'SELECT', 'compile_query', '`fills`'):
+            self.assertNotIn(word, self.text, word)
+
+    def test_the_example_call_is_one_the_tool_takes(self):
+        """Every fact is said object by object, and an object a relation
+        leads to is one the facts of its own kind name."""
+        call = json.loads(re.search(r'```json\n(.+?)```', self.text, re.S).group(1))
+        self.assertEqual(set(call), {'want', 'facts'})
+        self.assertNotIn(call['want'][0], call['facts'])
+        for concept, by_object in call['facts'].items():
+            self.assertIsInstance(by_object, dict, concept)
+        self.assertEqual(set(call['facts']['exp.derived.loanMember'].values()), set(call['facts']['exp.derived.exemptMember']))
 
     def test_what_the_case_does_not_say_is_not_a_no(self):
-        facts = self.section('**題目沒說的事實**', '**讀到資料表的概念**')
-        for word in ('沒說不等於「否」', '結論變不變', '問使用者'):
+        facts = self.section('**題目沒說的事實**', '## 4. ')
+        for word in ('沒說不等於「否」', '結論變不變', '問使用者', '最有利的情況', '剛好在門檻上'):
             self.assertIn(word, facts, word)
+
+    def test_an_empty_value_is_no_answer(self):
+        """A rule that covers no such object leaves the value empty, and a
+        total of it too (trial 2026-12-22)."""
+        self.assertIn('有一種做法沒有值', self.section('## 4. ', '## 5. '))
         reading = self.section('## 5. ', '## 6. ')
-        for word in ('沒有列出', '無法判定', '不自己挑一條'):
+        for word in ('不是 0', '無法判定', '不把部分加總當成答案', '不自己挑一條', '`note`', '`not_listed`'):
             self.assertIn(word, reading, word)
 
-    def test_a_total_is_checked_object_by_object(self):
-        """A total leaves out an object no rule gives a value: each object is
-        listed on its own row, where that shows (trial 2026-12-22: the lowest
-        of two plans was the one that lost a parcel)."""
-        request = self.section('## 3. ', '**事實**')
-        for word in ('`dimensions`', '"ask"', '確認沒有空的'):
-            self.assertIn(word, request, word)
-        self.assertIn('先確認每個方案的每個對象都有值', self.section('## 4. ', '## 5. '))
-        self.assertIn('合計不完整', self.section('## 5. ', '## 6. '))
-
-    def test_a_case_leaves_nothing_in_the_knowledge(self):
-        self.assertIn('不用 `keep_fills` 保存它們', self.text)
+    def test_a_part_is_not_taken_for_the_total(self):
+        """Trial agents took the sum of the parts for the whole charge."""
+        self.assertIn('`read_by`', self.section('## 2. ', '## 3. '))
 
     def test_the_answer_says_what_it_rests_on(self):
         answer = self.text[self.text.index('## 6. '):]
-        for word in ('行號', '**需要你核對的**', '`release`'):
+        for word in ('行號', '**需要你核對的**', '`release`', '不寫回知識庫'):
             self.assertIn(word, answer, word)
 
 
