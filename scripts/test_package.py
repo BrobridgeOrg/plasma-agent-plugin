@@ -11,7 +11,7 @@ from package_plugin import ROOT, build
 
 SKILL_NAMES = {'plasma-create-view', 'plasma-create-bi', 'plasma-mcp-setup', 'plasma-knowledge-query',
                'plasma-document-analysis', 'plasma-fill-gaps', 'plasma-report', 'plasma-remap',
-               'plasma-code-notes', 'plasma-guide'}
+               'plasma-code-notes', 'plasma-guide', 'plasma-apply-rules'}
 
 
 def by_host(archives):
@@ -119,6 +119,63 @@ class PackageTest(unittest.TestCase):
                     build(output=directory)
 
 
+
+
+class ApplyRulesTest(unittest.TestCase):
+    """A case whose facts are in the question is put to the published rules
+    through apply_rules: the agent gives facts, never SQL."""
+
+    def setUp(self):
+        self.text = (ROOT / 'skills' / 'plasma-apply-rules' / 'SKILL.md').read_text(encoding='utf-8')
+
+    def section(self, start, end):
+        return self.text[self.text.index(start):self.text.index(end)]
+
+    def test_the_facts_place_picks_the_skill(self):
+        """A record of a table goes to the report; the skills that meet such
+        a question lead here."""
+        for name in ('plasma-report', 'plasma-knowledge-query'):
+            self.assertIn(f'(../{name}/SKILL.md)', self.text[:self.text.index('## 1. ')], name)
+        for path in ('plasma-report/SKILL.md', 'plasma-knowledge-query/references/advanced.md',
+                     'plasma-guide/references/advanced.md'):
+            self.assertIn('plasma-apply-rules/SKILL.md', (ROOT / 'skills' / path).read_text(encoding='utf-8'), path)
+
+    def test_facts_are_given_and_no_sql_is_written(self):
+        self.assertIn('`apply_rules`', self.text[:self.text.index('# ')])
+        for word in ('VALUES', 'SELECT', 'compile_query', '`fills`'):
+            self.assertNotIn(word, self.text, word)
+
+    def test_the_example_call_is_one_the_tool_takes(self):
+        """Every fact is said object by object, and an object a relation
+        leads to is one the facts of its own kind name."""
+        call = json.loads(re.search(r'```json\n(.+?)```', self.text, re.S).group(1))
+        self.assertEqual(set(call), {'want', 'facts'})
+        self.assertNotIn(call['want'][0], call['facts'])
+        for concept, by_object in call['facts'].items():
+            self.assertIsInstance(by_object, dict, concept)
+        self.assertEqual(set(call['facts']['exp.derived.loanMember'].values()), set(call['facts']['exp.derived.exemptMember']))
+
+    def test_what_the_case_does_not_say_is_not_a_no(self):
+        facts = self.section('**題目沒說的事實**', '## 4. ')
+        for word in ('沒說不等於「否」', '結論變不變', '問使用者', '最有利的情況', '剛好在門檻上'):
+            self.assertIn(word, facts, word)
+
+    def test_an_empty_value_is_no_answer(self):
+        """A rule that covers no such object leaves the value empty, and a
+        total of it too (trial 2026-12-22)."""
+        self.assertIn('有一種做法沒有值', self.section('## 4. ', '## 5. '))
+        reading = self.section('## 5. ', '## 6. ')
+        for word in ('不是 0', '無法判定', '不把部分加總當成答案', '不自己挑一條', '`note`', '`not_listed`'):
+            self.assertIn(word, reading, word)
+
+    def test_a_part_is_not_taken_for_the_total(self):
+        """Trial agents took the sum of the parts for the whole charge."""
+        self.assertIn('`read_by`', self.section('## 2. ', '## 3. '))
+
+    def test_the_answer_says_what_it_rests_on(self):
+        answer = self.text[self.text.index('## 6. '):]
+        for word in ('行號', '**需要你核對的**', '`release`', '不寫回知識庫'):
+            self.assertIn(word, answer, word)
 
 
 class AdvancedSkillsTest(unittest.TestCase):

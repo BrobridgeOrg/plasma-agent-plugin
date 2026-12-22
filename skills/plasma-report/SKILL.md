@@ -12,7 +12,7 @@ description: >-
 
 **本 skill 只用於進階模式。** 核對 scopes 之前，先依 [查 Plasma 知識庫](../plasma-knowledge-query/SKILL.md) 判斷模式：`whoami` 的 `Mode` 是 `simple`（沒有 `Mode` 一行時：工具清單沒有 `compile_query`、但有 `search_knowledge`）時，這個系統是一般模式（建立後不會改變）。這時告訴使用者：這個系統是一般模式，plugin 目前還沒有一般模式的一次性報表；要做成可重複查詢的報表，可以改依 [建立 pview 技能](../plasma-create-view/SKILL.md) 建立 pview，只想查欄位或規則時依查 Plasma 知識庫，然後結束本 skill：不要求使用者重新授權、不改用其他工具或自己寫 SQL 繞過。是進階模式而 `whoami` 的「已開啟的工具」沒有「報表與查詢」時，這個連線沒開這一組工具：請使用者依 [連結 Plasma 與診斷](../plasma-mcp-setup/SKILL.md) 的「工具組」重新連結並勾選「報表與查詢」（也要分析文件的話一併勾選另一組），使用者確認重新連結前結束本 skill，不改用其他工具繞過。模式判斷不出、知識工具也都沒有時，依連結 Plasma 與診斷的「診斷」處理。
 
-報表是一次性查詢：問題 → SQL → 執行 → 交出結果與依據。要建成可重複查詢、可帶參數的 pview 或 BI 時，改依 [建立 pview 技能](../plasma-create-view/SKILL.md)。
+報表是一次性查詢：問題 → SQL → 執行 → 交出結果與依據。使用者說明的是一個情況、事實寫在問題裡而不在資料表裡時，改依 [依規則判斷或計算](../plasma-apply-rules/SKILL.md)。要建成可重複查詢、可帶參數的 pview 或 BI 時，改依 [建立 pview 技能](../plasma-create-view/SKILL.md)。
 
 ## 1. 取得 SQL
 
