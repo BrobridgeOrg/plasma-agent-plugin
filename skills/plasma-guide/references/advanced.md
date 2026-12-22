@@ -7,6 +7,7 @@
 | 看有哪些資料庫與資料表，欄位的意義、單位、代碼與來源 | 報表與查詢 | `knowledge:read` | [查 Plasma 知識庫](../../plasma-knowledge-query/SKILL.md) |
 | 查業務規則：某個名詞的定義、某個情況適用哪些規則、規則出自哪份文件 | 報表與查詢 | `knowledge:read` | [查 Plasma 知識庫](../../plasma-knowledge-query/SKILL.md) |
 | 依規則取得資料：列出符合條件的資料、算指標、出一次性報表；使用者確認過的補洞存進 Commit 區 | 報表與查詢 | `knowledge:read`、`query:run` | [出報表](../../plasma-report/SKILL.md) |
+| 依規則判斷或計算一個情況：事實由使用者說明，不在資料表裡（符不符合、要付多少、哪種做法最省） | 報表與查詢 | `knowledge:read`、`query:run` | [依規則判斷或計算](../../plasma-apply-rules/SKILL.md) |
 | 做成可重複查詢、可帶參數的報表 | 報表與查詢 | 再加 `views:write` | [建立 pview](../../plasma-create-view/SKILL.md) |
 | 做成 BI 報表（Power BI 專案或 HTML 頁面） | 報表與查詢 | 已有 pview | [以 pview 產生 BI 報表](../../plasma-create-bi/SKILL.md) |
 | 把文件交給知識庫分析成規則 | 文件分析 | `knowledge:write` | [文件分析](../../plasma-document-analysis/SKILL.md) |

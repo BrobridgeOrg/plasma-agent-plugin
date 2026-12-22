@@ -65,6 +65,7 @@ OAuth 的最後一步是從 gateway 導回 `127.0.0.1` 的本機接收埠。**ga
 | `plasma-create-view` | 統一建立 mview 運算層與 pview 篩選層；明確指定 mview 時停在 mview；兩種模式皆可 |
 | `plasma-create-bi` | 以 pview 為來源產生 BI：Power BI 專案（PBIP）或單一 HTML 頁面 |
 | `plasma-report` | 進階模式：一次性出報表，由 `compile_query` 編譯 SQL 並以 `run_query` 執行 |
+| `plasma-apply-rules` | 進階模式：事實寫在問題裡時，依知識庫的規則判斷或計算這個情況 |
 | `plasma-document-analysis` | 進階模式：上傳文件並分析成知識 |
 | `plasma-fill-gaps` | 進階模式：補齊知識缺口 |
 | `plasma-remap` | 進階模式：schema 變更後重新對應既有概念 |

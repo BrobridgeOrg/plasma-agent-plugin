@@ -11,7 +11,7 @@ from package_plugin import ROOT, build
 
 SKILL_NAMES = {'plasma-create-view', 'plasma-create-bi', 'plasma-mcp-setup', 'plasma-knowledge-query',
                'plasma-document-analysis', 'plasma-fill-gaps', 'plasma-report', 'plasma-remap',
-               'plasma-code-notes', 'plasma-guide'}
+               'plasma-code-notes', 'plasma-guide', 'plasma-apply-rules'}
 
 
 def by_host(archives):
@@ -119,6 +119,63 @@ class PackageTest(unittest.TestCase):
                     build(output=directory)
 
 
+
+
+class ApplyRulesTest(unittest.TestCase):
+    """A case whose facts are in the question is put to the published rules
+    through compile_query: its facts fill the holes, SQL computes."""
+
+    def setUp(self):
+        self.text = (ROOT / 'skills' / 'plasma-apply-rules' / 'SKILL.md').read_text(encoding='utf-8')
+
+    def section(self, start, end):
+        return self.text[self.text.index(start):self.text.index(end)]
+
+    def test_the_facts_place_picks_the_skill(self):
+        """A record of a table goes to the report; the skills that meet such
+        a question lead here."""
+        for name in ('plasma-report', 'plasma-knowledge-query'):
+            self.assertIn(f'(../{name}/SKILL.md)', self.text[:self.text.index('## 1. ')], name)
+        for path in ('plasma-report/SKILL.md', 'plasma-knowledge-query/references/advanced.md',
+                     'plasma-guide/references/advanced.md'):
+            self.assertIn('plasma-apply-rules/SKILL.md', (ROOT / 'skills' / path).read_text(encoding='utf-8'), path)
+
+    def test_every_shape_of_hole_has_its_fill(self):
+        """The columns a hole expects are the names the fill gives: a fill
+        that names them otherwise does not run."""
+        fills = re.findall(r'`(\(SELECT [^`]+\))`', self.section('## 3. ', '## 4. '))
+        self.assertEqual(len(fills), 6)
+        for fill in fills:
+            columns = re.match(r'\(SELECT ([a-z0-9, ]+) FROM \(VALUES ', fill).group(1)
+            self.assertIn(columns, ('id', 'c1', 'c1, c2', 'c1, d1'))
+            self.assertIn(f'AS v({columns})', fill)
+            self.assertEqual(fill.count('('), fill.count(')'))
+
+    def test_what_the_case_does_not_say_is_not_a_no(self):
+        facts = self.section('**題目沒說的事實**', '**讀到資料表的概念**')
+        for word in ('沒說不等於「否」', '結論變不變', '問使用者'):
+            self.assertIn(word, facts, word)
+        reading = self.section('## 5. ', '## 6. ')
+        for word in ('沒有列出', '無法判定', '不自己挑一條'):
+            self.assertIn(word, reading, word)
+
+    def test_a_total_is_checked_object_by_object(self):
+        """A total leaves out an object no rule gives a value: each object is
+        listed on its own row, where that shows (trial 2026-12-22: the lowest
+        of two plans was the one that lost a parcel)."""
+        request = self.section('## 3. ', '**事實**')
+        for word in ('`dimensions`', '"ask"', '確認沒有空的'):
+            self.assertIn(word, request, word)
+        self.assertIn('先確認每個方案的每個對象都有值', self.section('## 4. ', '## 5. '))
+        self.assertIn('合計不完整', self.section('## 5. ', '## 6. '))
+
+    def test_a_case_leaves_nothing_in_the_knowledge(self):
+        self.assertIn('不用 `keep_fills` 保存它們', self.text)
+
+    def test_the_answer_says_what_it_rests_on(self):
+        answer = self.text[self.text.index('## 6. '):]
+        for word in ('行號', '**需要你核對的**', '`release`'):
+            self.assertIn(word, answer, word)
 
 
 class AdvancedSkillsTest(unittest.TestCase):
