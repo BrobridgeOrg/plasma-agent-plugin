@@ -34,9 +34,9 @@ description: >-
    - `rules`：用到的每個概念、規則原意（`says`）與文件行號（`at`）。要算的概念有 `read_by` 時，看題目問的是不是那個更上層的概念，是就改算它。
      有 `exceptions` 的概念在那些情況下不成立（`not_when`），即使 `says` 的規則說成立：`limits` 是它管到的規則，`leaves_as_they_are` 是照舊的規則。例外要讀的事實也在 `needs` 裡，計算時會一起套用。
    - `needs`：規則需要的每一項事實。
+   - `unit`（`rules` 與 `needs` 都有）：數值的單位。`1` 是純數字；`unstated` 是文件沒寫，記下來，第 6 節說明你採用的單位。
    - `cannot`：知識庫算不了的概念與原因，照它說的處理。
 3. 逐項對照 `needs` 與題目：哪些說了、哪些沒說。沒說的依第 3 節處理。
-4. 要的結論是數值時，以 `read_knowledge` 的 `definition` 查它，記下單位；單位沒寫（`unit_unstated`）的也記下來。這裡列出的資料欄位缺口與這次無關。
 
 知識庫沒有這個結論的規則時，照實說沒有，不用常識或外部的規定代替；使用者有文件時依 [文件分析](../plasma-document-analysis/SKILL.md) 上傳。
 
