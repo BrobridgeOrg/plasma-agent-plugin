@@ -172,6 +172,19 @@ class ApplyRulesTest(unittest.TestCase):
         """Trial agents took the sum of the parts for the whole charge."""
         self.assertIn('`read_by`', self.section('## 2. ', '## 3. '))
 
+    def test_the_exceptions_come_with_the_rules(self):
+        """apply_rules lists the exceptions it applies (ophion#309): no
+        lookup of its own for them. The unit of the conclusion is said by
+        definition alone, so that lookup stays."""
+        found = self.section('## 2. ', '## 3. ')
+        for word in ('`exceptions`', '`not_when`', '`limits`', '`definition`', '`unit_unstated`'):
+            self.assertIn(word, found, word)
+        for word in ('policy_signal', '`policy`'):
+            self.assertNotIn(word, self.text, word)
+        answer = self.text[self.text.index('## 6. '):]
+        for word in ('例外', '`assumptions`'):
+            self.assertIn(word, answer, word)
+
     def test_the_answer_says_what_it_rests_on(self):
         answer = self.text[self.text.index('## 6. '):]
         for word in ('行號', '**需要你核對的**', '`release`', '不寫回知識庫'):
