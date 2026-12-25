@@ -149,11 +149,21 @@ class ApplyRulesTest(unittest.TestCase):
         """Every fact is said object by object, and an object a relation
         leads to is one the facts of its own kind name."""
         call = json.loads(re.search(r'```json\n(.+?)```', self.text, re.S).group(1))
-        self.assertEqual(set(call), {'want', 'facts'})
-        self.assertNotIn(call['want'][0], call['facts'])
+        self.assertEqual(set(call), {'case_id', 'facts'})
         for concept, by_object in call['facts'].items():
             self.assertIsInstance(by_object, dict, concept)
         self.assertEqual(set(call['facts']['exp.derived.loanMember'].values()), set(call['facts']['exp.derived.exemptMember']))
+
+    def test_a_case_is_said_over_several_calls(self):
+        """Only what is new is sent, and a fact refused is sent again alone."""
+        facts = self.section('## 3. ', '**題目沒說的事實**')
+        for word in ('`case_id`', '只送還沒說過的事實', '`facts_refused`'):
+            self.assertIn(word, facts, word)
+        finding = self.section('## 2. ', '## 3. ')
+        for word in ('`rules_of`', '`stands_on`', '`other_results`', '不會自動加總'):
+            self.assertIn(word, finding, word)
+        # the exceptions are said of rules, before the next field
+        self.assertLess(finding.index('有 `exceptions` 的概念'), finding.index('- `other_results`'))
 
     def test_what_the_case_does_not_say_is_not_a_no(self):
         facts = self.section('**題目沒說的事實**', '## 4. ')
