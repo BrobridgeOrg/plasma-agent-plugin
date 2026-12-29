@@ -215,6 +215,16 @@ class AdvancedSkillsTest(unittest.TestCase):
         """The advanced sql-path the report and the view skills share."""
         return self.reference('sql-path/advanced.md')
 
+    def test_filter_evidence_before_compiling_and_after_empty_results(self):
+        path = self.compiled().split('### 1.2 ')[1].split('## 2. ')[0]
+        for term in ('保留指定欄位', '完整原值', 'sample_columns', '樣本缺值', 'count_if',
+                     '多欄命中', '未知', '合法空結果', '不帶舊 `compile_id`', '去重'):
+            self.assertIn(term, path)
+        report = self.skill('plasma-report')
+        self.assertLess(report.index('第 1.2 節'), report.index('## 2.'))
+        self.assertIn('即使沒有洞', report)
+        self.assertIn('零筆', report.split('## 2.')[1])
+
     def test_the_sql_path_fills_from_facts_and_lists_what_it_inferred(self):
         """The agent fills a hole from what the knowledge and the schema
         say, and the person checks each inference (user ruling 2026-11-16);

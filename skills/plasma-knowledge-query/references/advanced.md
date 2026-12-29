@@ -28,6 +28,8 @@
 
 ## 2. 回答存放與讀取方式
 
+單表的 `read_schema` 和概念的 `definition`、`trace` 可能附 `value_hints`。只有 `verified_complete` 為真時，`domain` 才列齊已驗證的儲存值。`codes`、`patterns` 與截短的清單是辨識線索。需要比較篩選欄位且工具支援時，依 [進階查詢流程](sql-path/advanced.md) 第 1.2 節使用 `sample_columns`。Plasma 的樣本與已發布的知識分開說明。
+
 對每個概念說明：
 
 - **存在哪裡**：對應的資料表與欄位（`db.table.column`）；實體對應的表與識別鍵；一個實體有多個來源表時逐一列出。
