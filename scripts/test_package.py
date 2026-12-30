@@ -217,13 +217,31 @@ class AdvancedSkillsTest(unittest.TestCase):
 
     def test_filter_evidence_before_compiling_and_after_empty_results(self):
         path = self.compiled().split('### 1.2 ')[1].split('## 2. ')[0]
-        for term in ('保留指定欄位', '完整原值', 'sample_columns', '樣本缺值', 'count_if',
-                     '多欄命中', '未知', '合法空結果', '不帶舊 `compile_id`', '去重'):
+        for term in ('保留指定欄位', '完整原值', 'sample_columns', '樣本缺值', '有界讀取',
+                     '不掃整張表', '多欄命中', '未知', '合法空結果', '不帶舊 `compile_id`', '去重'):
             self.assertIn(term, path)
         report = self.skill('plasma-report')
         self.assertLess(report.index('第 1.2 節'), report.index('## 2.'))
         self.assertIn('即使沒有洞', report)
         self.assertIn('零筆', report.split('## 2.')[1])
+
+    def test_probes_are_light_on_the_source_database(self):
+        """A source table is the customer's live database: a probe reads a
+        bounded number of its rows or looks them up by a declared key,
+        whatever the skill (user ruling 2026-12-30)."""
+        probes = self.reference('light-probes.md')
+        for term in ('LIMIT 10000) s', '主鍵或唯一鍵', '至多 200 個值', '不表示這個值不存在',
+                     '用常數測試', '同時執行與每分鐘', '照回覆寫的時間等待'):
+            self.assertIn(term, probes, term)
+        for path in ('plasma-create-view/SKILL.md', 'plasma-report/SKILL.md',
+                     'plasma-knowledge-query/references/sql-path/advanced.md',
+                     'plasma-knowledge-query/references/sql-path/standard.md'):
+            self.assertIn('light-probes.md', (ROOT / 'skills' / path).read_text(encoding='utf-8'), path)
+        # An aggregate that only looks for a value reads a bounded subquery.
+        for path in sorted((ROOT / 'skills').rglob('*.md')):
+            text = path.read_text(encoding='utf-8')
+            for sql in re.findall(r'SELECT count_if\([^`]*', text):
+                self.assertRegex(sql, r'FROM \(SELECT [^()]* LIMIT \d+\)', path)
 
     def test_the_sql_path_fills_from_facts_and_lists_what_it_inferred(self):
         """The agent fills a hole from what the knowledge and the schema

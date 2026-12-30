@@ -52,7 +52,8 @@ description: >-
 以 `get_pview` 讀取 SQL 與 `param_def`，並核對：
 
 1. **來源是 mview**：SQL 的 FROM 路徑對得上 `list_views`／`get_view` 中 `type=materialized_view`
-   的 `path`。不是時說明風險並建議回到 `plasma-create-view`；使用者明確接受才繼續。
+   的 `path`。不是時說明風險並建議回到 `plasma-create-view`；使用者明確接受才繼續，
+   這時第 2 點只以最小範圍執行，不執行最大範圍，因為每次執行都會讀來源資料庫。
 2. **核對報表粒度與 pview 完整結果**：以使用者預期的最大參數範圍執行一次
    `execute_pview`（`page_size` 取小值），`total` 須不超過 pview 單次回傳上限
    （未提供時以 1,000 列為假設），且 `truncated=false`。此上限只套用在 pview
