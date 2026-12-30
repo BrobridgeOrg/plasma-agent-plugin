@@ -18,7 +18,7 @@ description: >-
 
 依 [進階模式的 sql-path](../plasma-knowledge-query/references/sql-path/advanced.md) 第 1 至 3 節：
 以 `read_knowledge` 找到指標與概念（`search` 找、`trace` 一次讀完指標用到的全部知識）、組成請求，`compile_query` 編譯；每個洞先讀它帶的 `gap_details`、`related` 與 `column_notes`，不夠再用 `read_knowledge` 與 `read_schema` 找事實，依事實推測補上並記下這一筆，事實分不出來或被資料推翻的關聯才先問使用者，直到 `complete` 為 true 才有 `sql`。
-編譯前先依 sql-path 第 1.2 節核對來源與篩選值。只給代碼或名稱時，比對相關欄位的定義與例值，必要時用 `run_query` 查證。即使沒有洞，也要列出自行推測的來源、篩選欄位與依據。
+編譯前先依 sql-path 第 1.2 節核對來源與篩選值。只給代碼或名稱時，比對相關欄位的定義與例值，必要時依 [輕量查證](../plasma-knowledge-query/references/light-probes.md) 用 `run_query` 查證，不掃整張來源表。即使沒有洞，也要列出自行推測的來源、篩選欄位與依據。
 一次性報表可以帶 `as_of` 與 `window`；使用者說民國年時換成西元期間並說明換算。
 
 ## 2. 執行並交出結果

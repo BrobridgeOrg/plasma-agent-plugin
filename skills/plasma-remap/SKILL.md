@@ -33,7 +33,7 @@ description: >-
 3. `task.ready` 時，以 `read_task`（`target` 為 `task`）讀完這個任務與它的協定，一次呼叫讀一頁，讀到 `next` 等於 `total`；
    照協定以 `map_*` 與 `mapping_*` 工具完成對應，每個任務以 `mapping_finish` 結束。
    - 缺依據時，照協定記為無法對應並附理由，留給使用者或之後的文件補；欄位、值與換算係數以文件與 schema 寫明的為準。
-   - 協定說要抽樣探測某一欄時，以 Plasma 的 `profile_column` 查（需要 `query:run`），作業結束後照協定交出結論：它以「資料推測」進 Commit 區；和文件說法衝突的結論列成 `probe-conflict:` 待補項目，由使用者決定（[補齊缺口](../plasma-fill-gaps/SKILL.md)）。
+   - 協定說要抽樣探測某一欄時，以 Plasma 的 `profile_column` 查（需要 `query:run`），一欄只查一次、一次查一欄，不改用 `run_query` 掃表，作業結束後照協定交出結論：它以「資料推測」進 Commit 區；和文件說法衝突的結論列成 `probe-conflict:` 待補項目，由使用者決定（[補齊缺口](../plasma-fill-gaps/SKILL.md)）。
 4. 重複第 2、3 步，直到作業結束。
 
 碰到這些情況：
