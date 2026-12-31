@@ -319,7 +319,7 @@ class AdvancedSkillsTest(unittest.TestCase):
         """A concept that does not fully match is still an index: what it
         reads may, and a new concept is built of that."""
         text = self.compiled()
-        self.assertIn('`dependencies`', text)
+        self.assertIn('`below`', text)
         self.assertIn('索引', text)
 
     def test_a_new_concept_is_built_of_blocks_and_returns_to_the_commit_area(self):
